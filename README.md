@@ -1,6 +1,6 @@
 # glidestack
 
-**A stack router for React apps that live on a phone: PWAs and Telegram Mini Apps.**
+**A React router with native-feeling page transitions, for mobile PWAs and Telegram Mini Apps.**
 
 Pages slide in finished, shared layouts stay still, and the Back button does what people expect.
 
@@ -182,6 +182,18 @@ Animations are off for people who prefer reduced motion.
 
 Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 
+## Common questions
+
+**How do I handle the Android Back button in a React PWA?** The router does it for you: Back goes to the previous page, and on the first page it leaves the app. To step in, for a sheet or unsaved changes, use [`useBackHandler`](#hold-the-back-button).
+
+**How do I use the Telegram Mini App Back button with React?** Call [`connectTelegram()`](#telegram-mini-apps) once. The button shows and hides with the stack.
+
+**How do I animate page transitions in React?** Wrap your pages in `<Router>` and they slide. Pick another [transition](#transitions) or write one in CSS.
+
+**How do I keep a tab bar mounted between pages?** Give the pages the same [`layout`](#layouts-that-stay-put).
+
+**When should I use something else?** For content sites, server rendering, or data loaders built into the router, React Router or TanStack Router will fit better. glidestack is for apps that behave like a phone app.
+
 ## Good to know
 
 - Chrome on Android skips history entries added before the first tap. If you use `initialStack`, `onRootBack` or `useBackHandler` on the first page, a system Back pressed before any tap may leave the app.
@@ -197,6 +209,19 @@ yarn
 yarn dev    # demo at http://localhost:5198/glidestack/
 yarn test   # Playwright, needs Chrome
 ```
+
+## Support the project
+
+If glidestack is useful to you, a star helps other people find it. You can also donate in crypto ❤️
+
+| Coin     | Network           | Address                                            |
+| -------- | ----------------- | -------------------------------------------------- |
+| **BTC**  | Bitcoin           | `bc1q9yqu9c3txnsc7jm485lpyn5a4fmjwz7p4ay8s8`       |
+| **ETH**  | Ethereum          | `0xdaA3D5D388A0E92FfaA76B72597F33e9D38E5783`       |
+| **USDT** | Ethereum (ERC-20) | `0xdaA3D5D388A0E92FfaA76B72597F33e9D38E5783`       |
+| **USDT** | TON               | `UQDQR5ZmeVGIUFZB0KB3BXJMso9G4ffAJt0zylQegt4F-cC1` |
+
+> ⚠️ Send each coin **only on the network listed**, or the funds may be lost. Please don't send NFTs.
 
 ## License
 
