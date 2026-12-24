@@ -1,0 +1,70 @@
+{
+	"name": "glidestack",
+	"version": "0.1.0",
+	"description": "A stack router for mobile PWAs and Telegram Mini Apps. Native-feeling transitions, a back button that behaves, layouts that stay put.",
+	"keywords": [
+		"react",
+		"router",
+		"pwa",
+		"telegram",
+		"telegram-mini-apps",
+		"mobile",
+		"transitions",
+		"animation",
+		"navigation",
+		"stack"
+	],
+	"license": "MIT",
+	"type": "module",
+	"sideEffects": [
+		"*.css"
+	],
+	"files": [
+		"dist"
+	],
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./telegram": {
+			"types": "./dist/telegram.d.ts",
+			"default": "./dist/telegram.js"
+		},
+		"./style.css": "./dist/style.css",
+		"./package.json": "./package.json"
+	},
+	"scripts": {
+		"dev": "vite demo",
+		"build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/style.css dist/style.css",
+		"build:demo": "vite build demo && cp demo/dist/index.html demo/dist/404.html",
+		"typecheck": "tsc --noEmit",
+		"test": "playwright test",
+		"prepare": "npm run build",
+		"prepublishOnly": "npm run typecheck && npm test && npm run build"
+	},
+	"author": "angrycoding",
+	"homepage": "https://angrycoding.github.io/glidestack/",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/angrycoding/glidestack.git"
+	},
+	"bugs": "https://github.com/angrycoding/glidestack/issues",
+	"peerDependencies": {
+		"react": ">=18"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@types/node": "^24.19.5",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.4.0",
+		"prettier": "^3.10.3",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.6"
+	}
+}
