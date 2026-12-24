@@ -19,14 +19,13 @@ Pages slide in finished, shared layouts stay still, and the Back button does wha
 ## Quick start
 
 ```sh
-npm install github:angrycoding/glidestack
+yarn add git+https://github.com/angrycoding/glidestack.git
 ```
 
-Not on npm yet, so this installs from GitHub.
+Not on npm yet, so this installs from GitHub. Keep the `git+https` form: with the short `github:` form Yarn 1 skips the build step.
 
 ```tsx
 import { Link, Route, Router, useParams } from 'glidestack';
-import 'glidestack/style.css';
 
 const Home = () => <Link to="/user/42">Open profile</Link>;
 const User = () => <h1>User {useParams().id}</h1>;
@@ -41,6 +40,8 @@ export const App = () => (
 	</div>
 );
 ```
+
+There is no CSS to import: the router adds its own small stylesheet, ahead of yours.
 
 Pages are absolutely positioned, so give the router a positioned parent with a size. Your server should answer unknown paths with `index.html`, as for any single-page app.
 
@@ -155,6 +156,7 @@ Animations are off for people who prefer reduced motion.
 | `readyTimeout`   | `3000`  | Longest wait for a page, in ms                                         |
 | `initialStack`   |         | `(href) => string[]`, pages to put under a deep link                   |
 | `onRootBack`     |         | Called on system Back at the first page. Setting it keeps the app open |
+| `nonce`          |         | Nonce for the injected `<style>`, if you have a strict CSP             |
 | `interceptLinks` | `true`  | Route plain `<a href>` clicks that match a route                       |
 
 ### `<Route>`
@@ -184,15 +186,16 @@ Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 
 - Chrome on Android skips history entries added before the first tap. If you use `initialStack`, `onRootBack` or `useBackHandler` on the first page, a system Back pressed before any tap may leave the app.
 - iOS Safari draws its own edge-swipe animation, so a swipe back can animate twice. There is no gesture-driven swipe yet.
+- If you would rather load the CSS yourself, `import 'glidestack/style.css'`. The router notices and adds nothing.
 - One `<Router>` per page.
 - On the server the router renders only `fallback`.
 
 ## Development
 
 ```sh
-npm install
-npm run dev   # demo at http://localhost:5198/glidestack/
-npm test      # Playwright, needs Chrome
+yarn
+yarn dev    # demo at http://localhost:5198/glidestack/
+yarn test   # Playwright, needs Chrome
 ```
 
 ## License

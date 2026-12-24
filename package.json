@@ -38,12 +38,12 @@
 	},
 	"scripts": {
 		"dev": "vite demo",
-		"build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/style.css dist/style.css",
+		"build": "yarn prepare",
 		"build:demo": "vite build demo && cp demo/dist/index.html demo/dist/404.html",
 		"typecheck": "tsc --noEmit",
 		"test": "playwright test",
-		"prepare": "npm run build",
-		"prepublishOnly": "npm run typecheck && npm test && npm run build"
+		"prepare": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/write-css.mjs",
+		"prepublishOnly": "yarn typecheck && yarn test"
 	},
 	"author": "angrycoding",
 	"homepage": "https://angrycoding.github.io/glidestack/",
@@ -66,5 +66,6 @@
 		"react-dom": "^19.3.1",
 		"typescript": "^7.1.2",
 		"vite": "^8.4.6"
-	}
+	},
+	"packageManager": "yarn@1.22.22"
 }

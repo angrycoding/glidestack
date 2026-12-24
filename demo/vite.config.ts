@@ -12,7 +12,6 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{ find: 'glidestack/telegram', replacement: at('../src/telegram.ts') },
-			{ find: 'glidestack/style.css', replacement: at('../src/style.css') },
 			{ find: 'glidestack', replacement: at('../src/index.ts') },
 		],
 	},

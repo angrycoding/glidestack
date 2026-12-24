@@ -1,5 +1,8 @@
+/** The whole stylesheet. The build also writes it to dist/style.css. */
+export const css = /* css */ `
 /* Every selector is scoped to data-gs-* so nothing leaks into your app. */
 :root {
+	--gs-styles: 1; /* tells the router that this file is loaded */
 	--gs-duration: 320ms;
 	--gs-easing: cubic-bezier(0.32, 0.72, 0, 1);
 	--gs-background: Canvas;
@@ -149,3 +152,18 @@
 		animation: none !important;
 	}
 }
+`;
+
+/**
+ * Adds the styles to the page once. They go first in <head>, so your own CSS always wins.
+ * Does nothing if `glidestack/style.css` is already loaded.
+ */
+export const injectStyles = (nonce?: string): void => {
+	if (document.querySelector('style[data-glidestack]')) return;
+	if (getComputedStyle(document.documentElement).getPropertyValue('--gs-styles')) return;
+	const style = document.createElement('style');
+	style.dataset.glidestack = '';
+	if (nonce) style.nonce = nonce;
+	style.textContent = css;
+	document.head.prepend(style);
+};

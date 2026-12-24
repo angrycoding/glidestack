@@ -1,4 +1,4 @@
-// Records docs/demo.gif from the running demo: `npm run dev`, then `node scripts/record.mjs`. Needs Chrome and ffmpeg.
+// Records docs/demo.gif from the running demo: `yarn dev`, then `node scripts/record.mjs`. Needs Chrome and ffmpeg.
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';

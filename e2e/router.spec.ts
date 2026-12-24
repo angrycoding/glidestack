@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { css } from '../src/styles';
 import type { TestOptions } from './app/main';
 
 const open = async (page: Page, path = '/', options: TestOptions = {}) => {
@@ -386,6 +387,42 @@ test('does not touch other data-state elements', async ({ page }) => {
 		return getComputedStyle(element).position;
 	});
 	expect(position).toBe('static');
+});
+
+test('styles are added once and go before your own', async ({ page }) => {
+	await page.route('/', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace('</head>', '<style>:root { --gs-background: red }</style></head>');
+		await route.fulfill({ response, body });
+	});
+	await open(page);
+	await shows(page, 'Home');
+	await expect(page.locator('style[data-glidestack]')).toHaveCount(1);
+	const layer = page.locator('[data-gs-layer]');
+	await expect(layer).toHaveCSS('position', 'absolute');
+	await expect(layer).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+});
+
+test('styles are not added when style.css is already loaded', async ({ page }) => {
+	await page.route('/', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace('</head>', `<style>${css}</style></head>`);
+		await route.fulfill({ response, body });
+	});
+	await open(page);
+	await shows(page, 'Home');
+	await expect(page.locator('style[data-glidestack]')).toHaveCount(0);
+});
+
+test('nonce lets the styles through a strict CSP', async ({ page }) => {
+	await page.route('/', async (route) => {
+		const response = await route.fetch();
+		const headers = { ...response.headers(), 'content-security-policy': "style-src 'nonce-abc'" };
+		await route.fulfill({ response, headers });
+	});
+	await open(page, '/', { nonce: 'abc' });
+	await shows(page, 'Home');
+	await expect(page.locator('[data-gs-layer]')).toHaveCSS('position', 'absolute');
 });
 
 test('respects reduced motion', async ({ page }) => {

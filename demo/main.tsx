@@ -2,7 +2,6 @@ import { Fragment, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Link, Route, Router } from 'glidestack';
 import { connectTelegram } from 'glidestack/telegram';
-import 'glidestack/style.css';
 import { back } from './demos/back';
 import { clouds } from './demos/clouds';
 import { layouts } from './demos/layouts';

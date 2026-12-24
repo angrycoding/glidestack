@@ -12,8 +12,7 @@
 		"types": ["node", "vite/client"],
 		"paths": {
 			"glidestack": ["./src/index.ts"],
-			"glidestack/telegram": ["./src/telegram.ts"],
-			"glidestack/style.css": ["./src/style.css"]
+			"glidestack/telegram": ["./src/telegram.ts"]
 		}
 	},
 	"include": ["src", "demo", "e2e", "*.ts"],

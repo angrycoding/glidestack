@@ -13,7 +13,6 @@ import {
 	type Transition,
 } from 'glidestack';
 import { connectTelegram } from 'glidestack/telegram';
-import 'glidestack/style.css';
 
 export interface TestOptions {
 	base?: string;
@@ -22,6 +21,7 @@ export interface TestOptions {
 	readyTimeout?: number;
 	initialStack?: string[];
 	trapRoot?: boolean;
+	nonce?: string;
 }
 
 declare global {
@@ -132,6 +132,7 @@ createRoot(document.getElementById('root')!).render(
 	<StrictMode>
 		<Router
 			base={options.base}
+			nonce={options.nonce}
 			transition={options.transition}
 			readyTimeout={options.readyTimeout}
 			initialStack={options.initialStack && (() => options.initialStack!)}

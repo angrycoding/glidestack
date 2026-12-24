@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm test
-      - run: npm run build:demo
+        with: { node-version: 24, cache: yarn }
+      - run: yarn install --frozen-lockfile
+      - run: yarn typecheck
+      - run: yarn build
+      - run: yarn test
+      - run: yarn build:demo
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with: { path: demo/dist }

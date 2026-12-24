@@ -6,6 +6,7 @@ import {
 	Suspense,
 	useContext,
 	useEffect,
+	useInsertionEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -26,6 +27,7 @@ import {
 	type Snapshot,
 	type View,
 } from './core.js';
+import { injectStyles } from './styles.js';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -33,6 +35,8 @@ export interface RouterProps extends RouterOptions {
 	children: ReactNode;
 	/** Shown until the first page is ready. */
 	fallback?: ReactNode;
+	/** For a strict Content Security Policy: the nonce to put on the injected `<style>`. */
+	nonce?: string;
 }
 
 export interface RouterState {
@@ -85,7 +89,8 @@ const collectRoutes = (children: ReactNode): RouteProps[] =>
 		return child.type === Route ? [child.props] : [];
 	});
 
-export const Router = ({ children, fallback, ...options }: RouterProps) => {
+export const Router = ({ children, fallback, nonce, ...options }: RouterProps) => {
+	useInsertionEffect(() => injectStyles(nonce), [nonce]);
 	const [core] = useState(() => new RouterCore());
 	const snapshot = useSyncExternalStore(core.subscribe, core.getSnapshot, core.getSnapshot);
 	const routes = collectRoutes(children);
