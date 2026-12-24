@@ -212,7 +212,7 @@ yarn test   # Playwright, needs Chrome
 
 ## Support the project
 
-If glidestack is useful to you, a star helps other people find it. You can also donate in crypto ❤️
+If glidestack is useful to you, a star helps other people find it. You can also [sponsor me on GitHub](https://github.com/sponsors/angrycoding) ❤️ or donate in crypto:
 
 | Coin     | Network           | Address                                            |
 | -------- | ----------------- | -------------------------------------------------- |
