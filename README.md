@@ -19,10 +19,8 @@ Pages slide in finished, shared layouts stay still, and the Back button does wha
 ## Quick start
 
 ```sh
-yarn add git+https://github.com/angrycoding/glidestack.git
+yarn add glidestack
 ```
-
-Not on npm yet, so this installs from GitHub. Keep the `git+https` form: with the short `github:` form Yarn 1 skips the build step.
 
 ```tsx
 import { Link, Route, Router, useParams } from 'glidestack';
