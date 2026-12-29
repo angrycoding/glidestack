@@ -132,7 +132,7 @@ test('modified clicks are left to the browser', async ({ page }) => {
 });
 
 test('usePageReady holds the transition', async ({ page }) => {
-	await open(page);
+	await open(page, '/', { readyTimeout: 30_000 });
 	await page.getByText('slow').click();
 	await expect(heading(page).getByText('Slow loading')).toBeHidden();
 	await page.waitForTimeout(300);
@@ -154,7 +154,7 @@ test('a page that never gets ready is shown after readyTimeout', async ({ page }
 
 test('Back while a page is loading cancels it', async ({ page }) => {
 	await page.goto('/server.txt');
-	await open(page);
+	await open(page, '/', { readyTimeout: 30_000 });
 	await page.getByText('slow').click();
 	await expect(heading(page)).toHaveCount(2);
 	await systemBack(page);
