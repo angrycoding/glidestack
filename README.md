@@ -200,6 +200,10 @@ Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 - One `<Router>` per page.
 - On the server the router renders only `fallback`.
 
+## For AI agents
+
+[`llms.txt`](llms.txt) has the whole API on one page. [`SKILL.md`](skills/glidestack/SKILL.md) covers when to use glidestack and the mistakes to avoid. Both ship in the npm package.
+
 ## Development
 
 ```sh

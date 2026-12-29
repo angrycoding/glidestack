@@ -1,0 +1,83 @@
+# glidestack
+
+> A React router for mobile PWAs and Telegram Mini Apps. Animated page transitions, layouts that stay mounted, and a Back button you control. React 18+ is the only dependency. Client-side only: the server renders just the fallback.
+
+Install: `yarn add glidestack` or `npm install glidestack`. There is no CSS to import.
+
+```tsx
+import { Link, Route, Router, useParams } from 'glidestack';
+
+const Home = () => <Link to="/user/42">Open profile</Link>;
+const User = () => <h1>User {useParams().id}</h1>;
+
+export const App = () => (
+	<div style={{ position: 'fixed', inset: 0 }}>
+		<Router>
+			<Route path="/" element={<Home />} />
+			<Route path="/user/$id" element={<User />} />
+			<Route path="*" element={<h1>Not found</h1>} />
+		</Router>
+	</div>
+);
+```
+
+Pages are absolutely positioned: the parent of `<Router>`, and the element around `children` in a layout, need a position and a size. The host must answer unknown paths with `index.html`.
+
+## API
+
+`<Router>` props, all optional except children. One router per page.
+
+- `fallback`: shown until the first page is ready
+- `base`: path the app is served from, default `/`
+- `transition`: default transition, default `slide`
+- `readyTimeout`: longest wait for a page in ms, default 3000
+- `initialStack`: `(href) => string[]`, pages to put under a deep link
+- `onRootBack`: called on system Back at the first page; setting it keeps the app open
+- `interceptLinks`: route plain `<a href>` clicks that match a route, default true
+- `nonce`: CSP nonce for the injected `<style>`
+
+`<Route>` props. Flat list, first match wins.
+
+- `path`: `/user/$id` matches one segment, `/files/$path*` the rest of the path, `*` anything
+- `element`: the page
+- `layout`: a component that renders `children`, or an array of them, outermost first. Layouts shared by two pages stay mounted; compare by reference, so define them at module level
+- `transition`: used to enter the page, and reversed to go back from it
+
+`<Link to="..." />` takes the navigate options as props, plus any `<a>` attribute.
+
+`navigate(to, options)` returns false when no route matches. Options:
+
+- `transition`: `'slide' | 'push' | 'modal' | 'fade' | 'none' | { forward: string; back: string }` (your own class names)
+- `direction`: `'forward' | 'back'`, which way the animation plays, for tabs
+- `replace`: swap the current page
+- `stack`: `string[]`, rewrite the whole back stack
+- `state`: any value, read with `useRouter().state`; in memory only
+
+`back(options)` returns false when there is nothing to go back to. Options: `transition`, `state` (a result for the previous page), `force` (ignore `useBackHandler`).
+
+Hooks, for use inside pages and layouts:
+
+- `useRouter()`: `{ href, path, params, query, hash, state, canGoBack, navigate, back }`; `query` is a `URLSearchParams`
+- `useParams<T>()`: path parameters, decoded
+- `usePageReady(ready)`: pages only; holds the transition until true. `React.lazy` pages wait by themselves
+- `usePending()`: true while the next page is getting ready
+- `useBackHandler(handler, enabled = true)`: while enabled, Back calls the handler and the page stays. Covers the system button, Telegram's button and `back()`, not links
+
+Outside React: `navigate`, `back`, `canGoBack()` and `subscribe(listener)` are exported from `glidestack`.
+
+Telegram: `import { connectTelegram } from 'glidestack/telegram'`, call `connectTelegram()` once after Telegram's script has loaded. The header Back button then follows the stack. Returns a function that disconnects.
+
+CSS variables: `--gs-duration`, `--gs-easing`, `--gs-background`. Custom transitions style `.your-class[data-gs-phase='enter']` and `[data-gs-phase='leave']` with `animation-name`.
+
+## Good to know
+
+- Every navigation mounts a new page. Going back restores scroll, not component state.
+- There is no swipe-back gesture. iOS Safari draws its own edge swipe.
+- Names from React Router (`useNavigate`, `Outlet`, `:id`) do not exist here.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/angrycoding/glidestack/main/README.md): guide with examples
+- [SKILL.md](https://raw.githubusercontent.com/angrycoding/glidestack/main/skills/glidestack/SKILL.md): when to use it, common mistakes, testing
+- [Demo source](https://github.com/angrycoding/glidestack/tree/main/demo/demos): transitions, layouts, Back handling, loading, stack
+- [Live demos](https://angrycoding.github.io/glidestack/)

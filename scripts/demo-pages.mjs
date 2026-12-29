@@ -1,6 +1,6 @@
 // GitHub Pages answers unknown paths with a 404 status, which search engines skip.
 // Give every demo a real page with its own title and description, plus a sitemap.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://angrycoding.github.io/glidestack/';
 const PAGES = {
@@ -61,6 +61,7 @@ for (const [path, [title, description]] of Object.entries(PAGES)) {
 }
 
 writeFileSync(new URL('404.html', dist), template);
+copyFileSync(new URL('../llms.txt', import.meta.url), new URL('llms.txt', dist));
 const urls = Object.keys(PAGES).map((path) => `<url><loc>${SITE}${path && `${path}/`}</loc></url>`);
 writeFileSync(
 	new URL('sitemap.xml', dist),

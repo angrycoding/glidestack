@@ -1,0 +1,131 @@
+---
+name: glidestack
+description: Build navigation with glidestack, a React stack router for mobile PWAs and Telegram Mini Apps. Use when a project depends on glidestack, or when a client-side React app for phones needs animated page transitions, a tab bar that stays mounted, control over the system or Telegram Back button, or pages that load before they slide in. Not for server-rendered or content sites.
+---
+
+# glidestack
+
+The full API is in `llms.txt`, at the root of this package and at https://angrycoding.github.io/glidestack/llms.txt.
+
+## When to use it
+
+Use it for a client-side React 18+ app that should feel like a phone app: a PWA or a Telegram Mini App.
+
+Do not use it when:
+
+- the site needs server rendering or SEO for its pages (the server renders only `fallback`)
+- the project already uses React Router or TanStack Router and nobody asked to replace it
+- a page needs a finger-driven swipe back, which glidestack does not have
+
+## Minimal app
+
+Install with `yarn add glidestack` or `npm install glidestack`. There is no CSS to import.
+
+```tsx
+// App.tsx
+import type { ReactNode } from 'react';
+import { Link, Route, Router, useParams, useRouter } from 'glidestack';
+
+const Tabs = ({ children }: { children: ReactNode }) => {
+	const { path } = useRouter();
+	return (
+		<div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+			<div style={{ position: 'relative', flex: 1 }}>{children}</div>
+			<nav>
+				<Link to="/" stack={['/']} transition="push" direction="back" aria-current={path === '/' ? 'page' : undefined}>
+					Home
+				</Link>
+				<Link
+					to="/settings"
+					stack={['/', '/settings']}
+					transition="push"
+					aria-current={path === '/settings' ? 'page' : undefined}
+				>
+					Settings
+				</Link>
+			</nav>
+		</div>
+	);
+};
+
+const Home = () => <Link to="/user/42">Open user 42</Link>;
+const Settings = () => <h1>Settings</h1>;
+
+const User = () => {
+	const { id } = useParams<{ id: string }>();
+	const { back, canGoBack } = useRouter();
+	return (
+		<main>
+			{canGoBack && <button onClick={() => back()}>Back</button>}
+			<h1>User {id}</h1>
+		</main>
+	);
+};
+
+export const App = () => (
+	<div style={{ position: 'fixed', inset: 0 }}>
+		<Router>
+			<Route path="/" element={<Home />} layout={Tabs} />
+			<Route path="/settings" element={<Settings />} layout={Tabs} />
+			<Route path="/user/$id" element={<User />} />
+			<Route path="*" element={<h1>Not found</h1>} />
+		</Router>
+	</div>
+);
+```
+
+In a Telegram Mini App, load Telegram's script in `index.html` before the app, then call this once in the entry file:
+
+```tsx
+import { connectTelegram } from 'glidestack/telegram';
+
+connectTelegram(); // does nothing outside Telegram
+```
+
+## Mistakes to avoid
+
+**Using React Router's API.** These names do not exist here:
+
+| React Router        | glidestack                                                       |
+| ------------------- | ---------------------------------------------------------------- |
+| `useNavigate()`     | `useRouter().navigate`, or `navigate` imported from `glidestack` |
+| `navigate(-1)`      | `back()`                                                         |
+| `<Outlet />`        | `children` of the layout                                         |
+| nested `<Route>`    | a flat list, with `layout={Tabs}` or `layout={[Outer, Inner]}`   |
+| `/user/:id`         | `/user/$id`                                                      |
+| `/files/*`          | `/files/$path*`                                                  |
+| `useLocation()`     | `useRouter()` gives `path`, `query`, `hash`, `state`             |
+| `useSearchParams()` | `useRouter().query`, read-only                                   |
+
+**No sized parent.** Pages are `position: absolute; inset: 0`. The element around `<Router>`, and the one around `children` in every layout, needs a size and a `position`. Without that, pages cover the whole screen or collapse to nothing.
+
+**A layout created inline.** `layout={(props) => <Tabs {...props} />}` is a new component on every render, so it is never shared and always remounts. Define layouts at module level and pass the same reference.
+
+**Wrapping `<Route>` in your own component.** Only `<Route>` elements, fragments and arrays of them are read. `<MyRoutes />` is ignored. Use a variable or call a function that returns the routes.
+
+**Hooks in the wrong place.** `useRouter`, `useParams` and `useBackHandler` work inside a page or a layout, not next to `<Router>`. `usePageReady` works only inside a page.
+
+**Never calling `usePageReady(true)`.** The page then appears only after `readyTimeout`, 3 seconds. Pass `true` on errors too: `usePageReady(!!data || !!error)`.
+
+**Keeping filters or tabs of one page in the URL.** Every navigation mounts a new page, even if only the query changed, so its state resets. Use component state for things that change often.
+
+**Expecting the previous page to stay alive.** Going back mounts it again. Scroll is restored; form text and loaded data are not. Keep them in a store, or return a value with `back({ state })`.
+
+**Expecting `useBackHandler` to block everything.** It holds Back only. Links, `navigate()` and closing the tab still work. Leave from inside the handler's dialog with `back({ force: true })`.
+
+**Touching `window.history` yourself.** The router owns it. Use `navigate` with `replace` or `stack`.
+
+**Transparent pages.** Two pages overlap while they move. Set `--gs-background` to the app's background colour.
+
+## Testing with Playwright
+
+Two pages are in the DOM during a transition, so wait for it to end before you look for elements:
+
+```ts
+await page.getByText('Open user 42').click();
+await expect(page.locator('[data-gs-phase=enter], [data-gs-phase=pending]')).toHaveCount(0);
+await expect(page.getByRole('heading')).toHaveText('User 42');
+await page.evaluate(() => history.back()); // the system Back button
+```
+
+Check a real phone too. Desktop Chrome does not show how iOS Safari or Telegram handle Back.
