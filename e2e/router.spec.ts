@@ -215,6 +215,25 @@ test('two quick Backs go back two pages', async ({ page }) => {
 	await expect(page).toHaveURL('/');
 });
 
+test('recovers when the browser drops the step forward', async ({ page }) => {
+	// Chrome on Android does this when a second Back arrives at the wrong moment.
+	await open(page);
+	await shows(page, 'Home');
+	await page.getByText('item 1', { exact: true }).click();
+	await shows(page, 'Item 1');
+	await page.getByText('deeper').click();
+	await shows(page, 'Deep');
+	await page.evaluate(() => {
+		history.forward = () => void delete (history as Partial<History>).forward;
+	});
+	await systemBack(page);
+	await shows(page, 'Item 1');
+	await expect(page).toHaveURL('/item/1');
+	await systemBack(page);
+	await shows(page, 'Home');
+	await expect(page).toHaveURL('/');
+});
+
 test('shared layouts stay mounted, only the page moves', async ({ page }) => {
 	await open(page, '/tabs/a', { duration: 200 });
 	await shows(page, 'Tab A');

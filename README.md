@@ -210,6 +210,8 @@ Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 yarn
 yarn dev    # demo at http://localhost:5198/glidestack/
 yarn test   # Playwright, needs Chrome
+yarn test:webkit    # Safari's engine
+yarn test:android   # real Back button, needs an emulator or a phone in `adb devices`
 ```
 
 ## Support the project

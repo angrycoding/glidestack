@@ -114,6 +114,7 @@ export class RouterCore {
 	private pending?: Pending;
 	private position: Position = 'base';
 	private traversing = false;
+	private forwardTimer?: ReturnType<typeof setTimeout>;
 	private started = false;
 	private attached = false;
 	/** The view on top of the committed stack. */
@@ -384,6 +385,22 @@ export class RouterCore {
 		}
 	}
 
+	/**
+	 * Chrome on Android cancels the step when another Back arrives before it lands, and no popstate follows.
+	 * "active" is the last entry, so asking again is harmless if the first step was only slow.
+	 */
+	private stepForward(attempts = 10) {
+		this.traversing = true;
+		history.forward();
+		clearTimeout(this.forwardTimer);
+		this.forwardTimer = setTimeout(() => {
+			if (!this.traversing || !this.attached) return;
+			if (attempts > 1) return this.stepForward(attempts - 1);
+			this.traversing = false;
+			this.syncHistory();
+		}, 100);
+	}
+
 	private onPopState = (event: PopStateEvent) => {
 		const landed: Position | undefined = event.state?.[MARK];
 		if (!landed) return;
@@ -391,6 +408,7 @@ export class RouterCore {
 		this.position = landed;
 
 		if (this.traversing) {
+			clearTimeout(this.forwardTimer);
 			this.traversing = false;
 			this.syncHistory();
 			return;
@@ -401,8 +419,7 @@ export class RouterCore {
 			const depth = (this.pending?.kind === 'back' ? this.pending.stack : this.stack).length - (cancelling ? 0 : 1);
 			// Step back onto "active" right away, so that a quick second Back is ours too.
 			if (depth > 1 || this.options.onRootBack || this.activeGuard()) {
-				this.traversing = true;
-				history.forward();
+				this.stepForward();
 			}
 			if (!this.back()) this.options.onRootBack?.();
 		} else if (landed === 'active' && previous === 'base') {

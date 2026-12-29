@@ -54,7 +54,9 @@
 		"build": "yarn prepare",
 		"build:demo": "vite build demo && node scripts/demo-pages.mjs",
 		"typecheck": "tsc --noEmit",
-		"test": "playwright test",
+		"test": "playwright test --project=chrome",
+		"test:webkit": "playwright test --project=webkit",
+		"test:android": "playwright test --config playwright.android.config.ts",
 		"prepare": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/write-css.mjs",
 		"prepublishOnly": "yarn typecheck && yarn test"
 	},
