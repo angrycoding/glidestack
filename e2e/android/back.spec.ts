@@ -74,7 +74,14 @@ const warmUp = async (page: Page, device: AndroidDevice) => {
 	await expect(async () => {
 		await pressBack(device);
 		await expect(page.locator('h1')).toHaveText(['Home'], { timeout: 3000 });
-	}).toPass({ timeout: 60_000 });
+	})
+		.toPass({ timeout: 60_000 })
+		.catch(async (error) => {
+			// Not a router bug: say what the device was busy with, so that nobody has to guess.
+			await device.screenshot({ path: 'test-results/warm-up.png' });
+			console.log(String(await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')));
+			throw new Error('The device ignores the Back key. See test-results/warm-up.png.', { cause: error });
+		});
 	await page.close();
 };
 const left = (page: Page) => expect(page).toHaveURL(`${SITE}/server.txt`);

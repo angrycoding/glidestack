@@ -2,7 +2,7 @@
 
 Every version lists what changed and what to do in your code. Newest first.
 
-## Unreleased
+## 0.3.0
 
 **Added**
 

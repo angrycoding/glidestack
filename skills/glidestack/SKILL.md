@@ -119,7 +119,7 @@ connectTelegram(); // does nothing outside Telegram
 
 **Comparing `href` in `initialStack`.** It includes the query and hash, so `/?from=bot` is not `/`, and Home gets a stray Back button. Use the path: `initialStack={(href, { path }) => (path === '/' ? [] : ['/'])}`.
 
-**Calling `window.scrollTo`.** The window does not scroll, each page does. Use `scrollToTop()` from `glidestack` (newer than 0.2.0), and do not look for the page by `data-gs-layer`: that attribute is internal.
+**Calling `window.scrollTo`.** The window does not scroll, each page does. Use `scrollToTop()` from `glidestack` (since 0.3.0), and do not look for the page by `data-gs-layer`: that attribute is internal.
 
 **Touching `window.history` yourself.** The router owns it. Use `navigate` with `replace` or `stack`.
 
