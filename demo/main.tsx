@@ -103,10 +103,10 @@ const Notes = () => {
 };
 
 /** Someone opening a link to a demo should still be able to go up. */
-const parents = (href: string): string[] => {
-	const demo = DEMOS.find(({ path }) => href.startsWith(path));
+const parents = (_href: string, { path }: { path: string }): string[] => {
+	const demo = DEMOS.find((item) => path === item.path || path.startsWith(`${item.path}/`));
 	if (!demo) return [];
-	return href === demo.path ? ['/'] : ['/', demo.path];
+	return path === demo.path ? ['/'] : ['/', demo.path];
 };
 
 const App = () => (

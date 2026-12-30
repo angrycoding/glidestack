@@ -26,6 +26,7 @@ const Card = () => {
 						Pick a colour
 					</Link>
 				</div>
+				<input className="note" placeholder="Type here, push a card, come back" aria-label={`Note on card ${card}`} />
 				{picked && (
 					<p className="picked" style={{ background: COLORS[picked] }}>
 						You came back with {picked}
@@ -55,12 +56,17 @@ const Picker = () => {
 export const stack = {
 	path: '/stack',
 	name: 'The back stack',
-	summary: 'Push, replace, rewrite, return a result',
-	about: 'You decide what Back means. Reload the page in the middle: the stack is still there.',
+	summary: 'Push, replace, keep alive, return a result',
+	about:
+		'You decide what Back means. Type a note, push a card and come back: the note is still there. Reload in the middle: the stack survives too.',
 	code: `<Link to="/stack/2">
 <Link to="/stack/2" replace>
 <Link to="/stack/9"
   stack={['/', '/stack', '/stack/9']}>
+
+// stays mounted under other pages
+<Route path="/stack/$card" keepAlive
+  element={<Card />} />
 
 // in the picker
 back({ state: { color: 'Teal' } });
@@ -69,9 +75,9 @@ back({ state: { color: 'Teal' } });
 const { state } = useRouter();`,
 	routes: (
 		<>
-			<Route path="/stack" element={<Card />} />
+			<Route path="/stack" element={<Card />} keepAlive />
 			<Route path="/stack/color" element={<Picker />} />
-			<Route path="/stack/$card" element={<Card />} />
+			<Route path="/stack/$card" element={<Card />} keepAlive />
 		</>
 	),
 };

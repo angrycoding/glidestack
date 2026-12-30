@@ -90,6 +90,16 @@ While the second argument is `true`, going back calls your handler and the page 
 
 To leave for real, call `back({ force: true })`. The hook does not stop links, `navigate()`, or closing the tab.
 
+## Keep a page alive
+
+```tsx
+<Route path="/search" element={<Search />} keepAlive />
+```
+
+Normally a page is unmounted when you open the next one, and mounted again on Back with only its scroll position restored. With `keepAlive` it is hidden instead, together with its layouts, and Back shows it exactly as it was: typed text, loaded results, scroll.
+
+It is unmounted once it leaves the back stack. Hidden pages use memory, and their timers and requests keep running, so turn it on for the pages that need it. It does not survive a reload.
+
 ## Return a result
 
 ```tsx
@@ -99,7 +109,7 @@ back({ state: { picked: track } }); // on the picker page
 const { state } = useRouter(); // on the page you return to
 ```
 
-The page you return to is mounted again, with its scroll position restored. Its component state is not kept, so put anything that must survive in a store or in `state`. `state` lives in memory and does not survive a reload.
+`state` lives in memory and does not survive a reload.
 
 ## Telegram Mini Apps
 
@@ -146,20 +156,20 @@ Animations are off for people who prefer reduced motion.
 
 ### `<Router>`
 
-| Prop             | Default |                                                                        |
-| ---------------- | ------- | ---------------------------------------------------------------------- |
-| `fallback`       |         | Shown until the first page is ready                                    |
-| `base`           | `/`     | Path the app is served from                                            |
-| `transition`     | `slide` | Default transition                                                     |
-| `readyTimeout`   | `3000`  | Longest wait for a page, in ms                                         |
-| `initialStack`   |         | `(href) => string[]`, pages to put under a deep link                   |
-| `onRootBack`     |         | Called on system Back at the first page. Setting it keeps the app open |
-| `nonce`          |         | Nonce for the injected `<style>`, if you have a strict CSP             |
-| `interceptLinks` | `true`  | Route plain `<a href>` clicks that match a route                       |
+| Prop             | Default |                                                                             |
+| ---------------- | ------- | --------------------------------------------------------------------------- |
+| `fallback`       |         | Shown until the first page is ready                                         |
+| `base`           | `/`     | Path the app is served from                                                 |
+| `transition`     | `slide` | Default transition                                                          |
+| `readyTimeout`   | `3000`  | Longest wait for a page, in ms                                              |
+| `initialStack`   |         | `(href, { path, query, hash }) => string[]`, pages to put under a deep link |
+| `onRootBack`     |         | Called on system Back at the first page. Setting it keeps the app open      |
+| `nonce`          |         | Nonce for the injected `<style>`, if you have a strict CSP                  |
+| `interceptLinks` | `true`  | Route plain `<a href>` clicks that match a route                            |
 
 ### `<Route>`
 
-`path`, `element`, `layout`, `transition`. The first match wins. `$name` matches one segment, `$name*` matches the rest of the path, and `*` matches anything.
+`path`, `element`, `layout`, `transition`, `keepAlive`. The first match wins. `$name` matches one segment, `$name*` matches the rest of the path, and `*` matches anything.
 
 ### `<Link>` and `navigate(to, options)`
 
@@ -194,15 +204,17 @@ Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 
 ## Good to know
 
+- In `initialStack`, `href` includes the query and hash, so compare `path`: `initialStack={(href, { path }) => (path === '/' ? [] : ['/'])}`.
 - Chrome on Android skips history entries added before the first tap. If you use `initialStack`, `onRootBack` or `useBackHandler` on the first page, a system Back pressed before any tap may leave the app.
 - iOS Safari draws its own edge-swipe animation, so a swipe back can animate twice. There is no gesture-driven swipe yet.
 - If you would rather load the CSS yourself, `import 'glidestack/style.css'`. The router notices and adds nothing.
 - One `<Router>` per page.
+- Every navigation opens a new page, even if only the query changed. Use component state for things that change often, such as filters.
 - On the server the router renders only `fallback`.
 
 ## For AI agents
 
-[`llms.txt`](llms.txt) has the whole API on one page. [`SKILL.md`](skills/glidestack/SKILL.md) covers when to use glidestack and the mistakes to avoid. Both ship in the npm package.
+[`llms.txt`](llms.txt) has the whole API on one page. [`SKILL.md`](skills/glidestack/SKILL.md) covers when to use glidestack and the mistakes to avoid. [`CHANGELOG.md`](CHANGELOG.md) says what changed in each version and what to do about it. All three ship in the npm package.
 
 ## Development
 

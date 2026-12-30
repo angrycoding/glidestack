@@ -18,7 +18,8 @@ export const css = /* css */ `
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
-[data-gs-phase='pending'] {
+[data-gs-phase='pending'],
+[data-gs-phase='hidden'] {
 	visibility: hidden;
 	opacity: 0;
 	pointer-events: none;
@@ -28,6 +29,11 @@ export const css = /* css */ `
 	pointer-events: none;
 	animation: var(--gs-duration) var(--gs-easing) both;
 	will-change: transform, opacity;
+}
+
+/* A page that was hidden comes earlier in the DOM, but the entering page still starts on top. */
+[data-gs-raised][data-gs-phase='enter'] {
+	z-index: 1;
 }
 
 /* Going back, the old page is the one on top. */

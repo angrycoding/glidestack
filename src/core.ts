@@ -16,6 +16,8 @@ export interface RouteProps {
 	layout?: Layout | Layout[];
 	/** Used when entering this page, and in reverse when going back from it. */
 	transition?: Transition;
+	/** Hide the page instead of unmounting it while other pages are on top, so its state survives until Back. */
+	keepAlive?: boolean;
 }
 
 export interface NavigateOptions {
@@ -43,7 +45,8 @@ export interface RouterOptions {
 	transition?: Transition;
 	readyTimeout?: number;
 	interceptLinks?: boolean;
-	initialStack?: (href: string) => string[];
+	/** Pages to put under the first one. `href` includes the query and hash; compare `location.path` instead. */
+	initialStack?: (href: string, location: Location) => string[];
 	onRootBack?: () => void;
 }
 
@@ -53,6 +56,8 @@ interface Entry {
 	scrollTop?: number;
 	/** How the page was opened, so that going back can mirror it. */
 	transition?: Transition;
+	/** The hidden page of a `keepAlive` route. */
+	kept?: View;
 }
 
 export interface Layer {
@@ -75,6 +80,8 @@ export interface View extends Location {
 export interface Snapshot {
 	current?: View;
 	next?: View;
+	/** Hidden pages, the most recent first. */
+	kept: View[];
 	phase: 'idle' | 'pending' | 'running';
 	className: string;
 	direction: Direction;
@@ -108,7 +115,7 @@ export class RouterCore {
 	routes: RouteProps[] = [];
 	readonly elements = new Map<number, HTMLElement>();
 
-	private snapshot: Snapshot = { phase: 'idle', className: '', direction: 'forward', canGoBack: false };
+	private snapshot: Snapshot = { kept: [], phase: 'idle', className: '', direction: 'forward', canGoBack: false };
 	private listeners = new Set<() => void>();
 	private stack: Entry[] = [];
 	private pending?: Pending;
@@ -130,7 +137,8 @@ export class RouterCore {
 	getSnapshot = () => this.snapshot;
 
 	private update(patch: Partial<Snapshot>) {
-		this.snapshot = { ...this.snapshot, ...patch, canGoBack: this.stack.length > 1 };
+		const kept = this.stack.flatMap((entry) => entry.kept ?? []).reverse();
+		this.snapshot = { ...this.snapshot, ...patch, kept, canGoBack: this.stack.length > 1 };
 		for (const listener of [...this.listeners]) listener();
 	}
 
@@ -156,13 +164,14 @@ export class RouterCore {
 		const saved = history.state;
 		// Telegram passes its launch data in the hash. It is not ours to route on.
 		const hash = location.hash.startsWith('#tgWebApp') ? '' : location.hash;
-		const { href } = parseHref((this.stripBase(location.pathname) ?? '/') + location.search + hash);
+		const target = parseHref((this.stripBase(location.pathname) ?? '/') + location.search + hash);
 
+		const { href } = target;
 		let hrefs = [href];
 		if (saved?.[MARK] === 'active' && Array.isArray(saved.stack) && saved.stack.at(-1) === href) {
 			hrefs = saved.stack;
 		} else if (!saved?.[MARK]) {
-			hrefs = this.withTarget(this.options.initialStack?.(href) ?? [], href);
+			hrefs = this.withTarget(this.options.initialStack?.(href, target) ?? [], href);
 		}
 		this.position = saved?.[MARK] === 'active' ? 'active' : 'base';
 		this.stack = hrefs.map((href) => ({ href }));
@@ -198,7 +207,12 @@ export class RouterCore {
 
 		let stack: Entry[];
 		if (options.stack) {
-			stack = this.withTarget(options.stack.map(this.resolveHref), href).map((href) => ({ href }));
+			// Pages that stay where they were in the stack keep their scroll position and state.
+			stack = this.withTarget(options.stack.map(this.resolveHref), href).map((href, index) =>
+				this.stack[index]?.href === href ? this.stack[index] : { href },
+			);
+			const { kept } = stack[stack.length - 1];
+			if (kept) entry.kept = kept;
 			stack[stack.length - 1] = entry;
 		} else {
 			stack = [...(options.replace ? this.stack.slice(0, -1) : this.stack), entry];
@@ -300,14 +314,17 @@ export class RouterCore {
 		// Keep the layouts both pages start with. The first layer that differs is the one that moves.
 		const layout = view.route.layout;
 		const chain = Array.isArray(layout) ? layout : layout ? [layout] : [];
-		const old = this.snapshot.current?.layers ?? [];
-		let shared = 0;
-		while (shared < chain.length && old[shared]?.layout === chain[shared]) shared++;
-		view.layers = [
-			...old.slice(0, shared),
-			...chain.slice(shared).map((layout) => ({ id: ++this.layerId, layout })),
-			{ id: ++this.layerId },
-		];
+		// Hidden pages hold on to their layouts too, so there is never a second copy of one.
+		const { current, kept } = this.snapshot;
+		let alive = [...(current ? [current] : []), ...kept].map(({ layers }) => layers);
+		view.layers = chain.map((layout, level) => {
+			alive = alive.filter((layers) => layers[level]?.layout === layout);
+			return alive[0]?.[level] ?? { id: ++this.layerId, layout };
+		});
+		// A page that was only hidden comes back as it was, unless its layouts are gone.
+		const hidden = pending.stack.at(-1)!.kept?.layers;
+		const intact = hidden?.length === chain.length + 1 && view.layers.every(({ id }, level) => hidden[level].id === id);
+		view.layers.push(intact ? hidden.at(-1)! : { id: ++this.layerId });
 
 		pending.timer = setTimeout(() => this.ready(view), this.options.readyTimeout ?? 3000);
 		this.pending = pending;
@@ -325,7 +342,11 @@ export class RouterCore {
 		const element = current && this.elements.get(current.layers.at(-1)!.id);
 		if (top && element) top.scrollTop = element.scrollTop;
 
-		this.stack = this.pending.stack;
+		const { stack } = this.pending;
+		if (top && current?.route.keepAlive && stack.slice(0, -1).includes(top)) top.kept = current;
+		delete stack.at(-1)!.kept;
+
+		this.stack = stack;
 		this.pending = undefined;
 		this.top = view;
 		this.syncHistory();

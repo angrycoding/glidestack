@@ -100,6 +100,13 @@ test('initialStack gives a deep link somewhere to go back to', async ({ page }) 
 	await shows(page, 'Home');
 });
 
+test('initialStack gets the path without the query and hash', async ({ page }) => {
+	await open(page, '/?from=bot#top', { initialStack: ['/'] });
+	await shows(page, 'Home');
+	expect(await page.evaluate(() => window.glide.canGoBack())).toBe(false);
+	await expect(page).toHaveURL('/?from=bot#top');
+});
+
 test('plain anchors are routed, other files are left to the browser', async ({ page }) => {
 	await open(page);
 	await page.getByText('plain item 2').click();
@@ -351,6 +358,136 @@ test('going back mirrors the transition the page was opened with', async ({ page
 	await shows(page, 'Home');
 	expect(await classes.jsonValue()).toEqual(['gs-modal-forward', 'gs-modal-back']);
 });
+
+const visible = (page: Page) => page.locator('[data-gs-layer=page]:not([data-gs-phase=hidden]) h1');
+const go = async (page: Page, to: string, name: string, options: object = {}) => {
+	await page.evaluate(([to, options]) => void window.glide.navigate(to, options), [to, options] as const);
+	await expect(visible(page)).toHaveText([name]);
+	await settled(page);
+};
+const back = async (page: Page, name: string, options: object = {}) => {
+	await page.evaluate((options) => void window.glide.back(options), options);
+	await expect(visible(page)).toHaveText([name]);
+	await settled(page);
+};
+const formMounts = (page: Page) => page.evaluate(() => window.formMounts);
+
+test('keepAlive keeps the page until it is closed', async ({ page }) => {
+	await open(page);
+	await go(page, '/form', 'Form');
+	await page.getByLabel('Form').fill('draft');
+	const layer = page.locator('[data-gs-layer=page]').filter({ has: page.getByLabel('Form') });
+	await layer.evaluate((element) => {
+		element.scrollTop = 700;
+		(element as any).same = true;
+	});
+	await go(page, '/item/1', 'Item 1');
+	await go(page, '/item/1/deep', 'Deep');
+	await expect(layer).toHaveAttribute('data-gs-phase', 'hidden');
+	await expect(page.getByLabel('Form')).toBeHidden();
+	await expect(page.getByRole('heading')).toHaveText(['Deep']);
+
+	await systemBack(page);
+	await expect(visible(page)).toHaveText(['Item 1']);
+	await settled(page);
+	await back(page, 'Form', { state: 'result' });
+	await expect(page.getByLabel('Form')).toHaveValue('draft');
+	expect(await layer.evaluate((element) => [element.scrollTop, (element as any).same])).toEqual([700, true]);
+	await expect(page.locator('output')).toHaveText('{"href":"/form","state":"result"}');
+
+	await back(page, 'Home');
+	await expect.poll(() => formMounts(page)).toBe(0);
+	await go(page, '/form', 'Form');
+	await expect(page.getByLabel('Form')).toHaveValue('');
+});
+
+test('keepAlive keeps the layouts around the page', async ({ page }) => {
+	await open(page, '/tabs/form');
+	await expect(visible(page)).toHaveText(['Tab Form']);
+	await page.getByLabel('Tab Form').fill('draft');
+	const mounts = await page.evaluate(() => window.layoutMounts);
+	await go(page, '/item/1', 'Item 1');
+	await expect(page.locator('nav')).toBeHidden();
+	// The same layout on top of the hidden page: still one copy.
+	await go(page, '/tabs/a', 'Tab A');
+	await expect(page.locator('nav')).toHaveCount(1);
+	await expect(page.locator('nav')).toBeVisible();
+	await expect(page.getByLabel('Tab Form')).toBeHidden();
+	await back(page, 'Item 1');
+	await back(page, 'Tab Form');
+	await expect(page.getByLabel('Tab Form')).toHaveValue('draft');
+	expect(await page.evaluate(() => window.layoutMounts)).toBe(mounts);
+});
+
+test('keepAlive works with tabs that rewrite the stack', async ({ page }) => {
+	await open(page, '/tabs/form');
+	await page.getByLabel('Tab Form').fill('draft');
+	await go(page, '/tabs/a', 'Tab A', { stack: ['/tabs/form', '/tabs/a'] });
+	await go(page, '/tabs/b', 'Tab B', { stack: ['/tabs/form', '/tabs/b'] });
+	await go(page, '/tabs/form', 'Tab Form', { stack: ['/tabs/form'] });
+	await expect(page.getByLabel('Tab Form')).toHaveValue('draft');
+	await go(page, '/tabs/a', 'Tab A', { stack: ['/tabs/a'] });
+	await expect(page.getByLabel('Tab Form')).toHaveCount(0);
+});
+
+test('useBackHandler of a hidden page waits until it is back', async ({ page }) => {
+	await page.goto('/server.txt');
+	await open(page, '/form');
+	await page.getByText('hold').click();
+	await go(page, '/item/1', 'Item 1');
+	await systemBack(page);
+	await expect(visible(page)).toHaveText(['Form']);
+	await settled(page);
+	await expect(page.locator('b')).toHaveText('0');
+	await systemBack(page);
+	await expect(page.locator('b')).toHaveText('1');
+	await expect(page).toHaveURL('/form');
+	await page.getByText('release').click();
+	await expect.poll(() => page.evaluate(() => history.state.glidestack)).toBe('base');
+	await systemBack(page);
+	await expect(page).toHaveURL('/server.txt');
+});
+
+test('a cancelled Back leaves the kept page hidden and intact', async ({ page }) => {
+	await open(page, '/form', { duration: 400 });
+	await page.getByLabel('Form').fill('draft');
+	await go(page, '/item/1', 'Item 1');
+	await page.evaluate(() => {
+		window.glide.back();
+		window.glide.navigate('/item/2');
+	});
+	await expect(visible(page)).toHaveText(['Item 2']);
+	await settled(page);
+	await back(page, 'Item 1');
+	await back(page, 'Form');
+	await expect(page.getByLabel('Form')).toHaveValue('draft');
+});
+
+/** Later in the DOM wins a tie, as in the browser. */
+const onTop = (page: Page) =>
+	page.locator('[data-gs-phase=enter], [data-gs-phase=leave]').evaluateAll((layers) => {
+		const z = (layer: Element) => Number(getComputedStyle(layer).zIndex) || 0;
+		return layers
+			.sort((a, b) => z(a) - z(b))
+			.at(-1)
+			?.getAttribute('data-gs-phase');
+	});
+
+for (const transition of ['slide', 'modal', 'fade'] as const) {
+	test(`layers overlap the right way around a kept page: ${transition}`, async ({ page }) => {
+		await open(page, '/tabs/form', { duration: 700, transition });
+		await go(page, '/item/1', 'Item 1');
+		await page.evaluate(() => void window.glide.navigate('/tabs/a'));
+		await expect(page.locator('[data-gs-phase=leave]')).toHaveCount(1);
+		expect(await onTop(page)).toBe('enter');
+		await settled(page);
+		await back(page, 'Item 1');
+		await page.evaluate(() => void window.glide.back());
+		await expect(page.locator('[data-gs-phase=leave]')).toHaveCount(1);
+		expect(await onTop(page)).toBe('leave');
+		await settled(page);
+	});
+}
 
 test('replace swaps the current page', async ({ page }) => {
 	await open(page);

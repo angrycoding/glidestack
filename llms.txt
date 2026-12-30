@@ -31,7 +31,7 @@ Pages are absolutely positioned: the parent of `<Router>`, and the element aroun
 - `base`: path the app is served from, default `/`
 - `transition`: default transition, default `slide`
 - `readyTimeout`: longest wait for a page in ms, default 3000
-- `initialStack`: `(href) => string[]`, pages to put under a deep link
+- `initialStack`: `(href, { path, query, hash }) => string[]`, pages to put under a deep link. `href` includes the query and hash, so compare `path`: `(href, { path }) => (path === '/' ? [] : ['/'])`
 - `onRootBack`: called on system Back at the first page; setting it keeps the app open
 - `interceptLinks`: route plain `<a href>` clicks that match a route, default true
 - `nonce`: CSP nonce for the injected `<style>`
@@ -42,6 +42,7 @@ Pages are absolutely positioned: the parent of `<Router>`, and the element aroun
 - `element`: the page
 - `layout`: a component that renders `children`, or an array of them, outermost first. Layouts shared by two pages stay mounted; compare by reference, so define them at module level
 - `transition`: used to enter the page, and reversed to go back from it
+- `keepAlive`: hide the page instead of unmounting it while other pages are on top, so Back shows it with its text, data and scroll. Unmounted once it leaves the back stack. Its timers keep running while hidden. Default false
 
 `<Link to="..." />` takes the navigate options as props, plus any `<a>` attribute.
 
@@ -50,7 +51,7 @@ Pages are absolutely positioned: the parent of `<Router>`, and the element aroun
 - `transition`: `'slide' | 'push' | 'modal' | 'fade' | 'none' | { forward: string; back: string }` (your own class names)
 - `direction`: `'forward' | 'back'`, which way the animation plays, for tabs
 - `replace`: swap the current page
-- `stack`: `string[]`, rewrite the whole back stack
+- `stack`: `string[]`, rewrite the whole back stack. Pages that stay at the same place in it keep their scroll, `state` and `keepAlive` content
 - `state`: any value, read with `useRouter().state`; in memory only
 
 `back(options)` returns false when there is nothing to go back to. Options: `transition`, `state` (a result for the previous page), `force` (ignore `useBackHandler`).
@@ -71,12 +72,13 @@ CSS variables: `--gs-duration`, `--gs-easing`, `--gs-background`. Custom transit
 
 ## Good to know
 
-- Every navigation mounts a new page. Going back restores scroll, not component state.
+- Every navigation mounts a new page. Going back mounts the previous page again and restores only its scroll, unless its route has `keepAlive`.
 - There is no swipe-back gesture. iOS Safari draws its own edge swipe.
 - Names from React Router (`useNavigate`, `Outlet`, `:id`) do not exist here.
 
 ## Docs
 
+- [CHANGELOG.md](https://raw.githubusercontent.com/angrycoding/glidestack/main/CHANGELOG.md): what changed in each version and what to do in your code. Read it before updating
 - [README](https://raw.githubusercontent.com/angrycoding/glidestack/main/README.md): guide with examples
 - [SKILL.md](https://raw.githubusercontent.com/angrycoding/glidestack/main/skills/glidestack/SKILL.md): when to use it, common mistakes, testing
 - [Demo source](https://github.com/angrycoding/glidestack/tree/main/demo/demos): transitions, layouts, Back handling, loading, stack

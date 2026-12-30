@@ -33,6 +33,7 @@
 	"files": [
 		"dist",
 		"llms.txt",
+		"CHANGELOG.md",
 		"skills"
 	],
 	"main": "./dist/index.js",

@@ -124,47 +124,69 @@ export const Router = ({ children, fallback, nonce, ...options }: RouterProps) =
 		Promise.allSettled(animations.map((animation) => animation.finished)).then(() => core.finish(next));
 	}, [core, next, phase]);
 
+	const views = [snapshot.next, snapshot.current, ...snapshot.kept].filter((view) => view !== undefined);
 	return (
-		<CoreContext.Provider value={core}>{renderLevel(core, snapshot, routes, 0, 'both', fallback)}</CoreContext.Provider>
+		<CoreContext.Provider value={core}>{renderLevel(core, snapshot, routes, 0, views, fallback)}</CoreContext.Provider>
 	);
 };
 
-type Side = 'both' | 'current' | 'next';
-
+/** Renders one level of layers for the views that share everything above it. */
 const renderLevel = (
 	core: RouterCore,
 	snapshot: Snapshot,
 	routes: RouteProps[],
 	level: number,
-	side: Side,
+	views: View[],
 	fallback?: ReactNode,
 ): ReactNode => {
 	const { current, next, phase, className } = snapshot;
+	if (!views.length) return fallback;
 
-	const layer = (view: View, layerPhase: string, inner: Side) => {
-		const { id, layout: Layout }: Layer = view.layers[level];
-		return (
-			<LayerView key={id} id={id} core={core} view={view} isPage={!Layout} phase={layerPhase} className={className}>
-				{Layout ? (
-					<Layout>{renderLevel(core, snapshot, routes, level + 1, inner)}</Layout>
-				) : (
-					// Prefer the latest element, so that props passed to a page stay live.
-					(routes.find((route) => route.path === view.route.path) ?? view.route).element
-				)}
-			</LayerView>
-		);
+	const groups = new Map<number, View[]>();
+	for (const view of views) {
+		const { id } = view.layers[level];
+		groups.set(id, [...(groups.get(id) ?? []), view]);
+	}
+	const first = level === 0 && !current;
+	const incoming = views.find((view) => view === next)?.layers[level].id;
+	const outgoing = views.find((view) => view === current)?.layers[level].id;
+	const swapping = incoming !== undefined && incoming !== outgoing && (first || outgoing !== undefined);
+	const running = phase === 'running';
+
+	const phaseOf = (id: number) => {
+		if (id !== incoming && id !== outgoing) return 'hidden';
+		if (!swapping) return 'idle';
+		if (id === incoming) return running ? 'enter' : 'pending';
+		return running ? 'leave' : 'idle';
 	};
 
-	if (side === 'current') return [layer(current!, 'idle', side)];
-	if (side === 'next') return [layer(next!, 'idle', side)];
-	if (!next) return current ? [layer(current, 'idle', side)] : fallback;
-	if (current?.layers[level].id === next.layers[level].id) return [layer(next, 'idle', side)];
-
-	const running = phase === 'running';
-	return [
-		current ? layer(current, running ? 'leave' : 'idle', 'current') : <Fragment key="fallback">{fallback}</Fragment>,
-		layer(next, running ? 'enter' : 'pending', 'next'),
-	];
+	// Always in order of creation: moving a DOM node would reset its scroll position and animations.
+	const layers = [...groups]
+		.sort(([a], [b]) => a - b)
+		.map(([id, group]) => {
+			const view = group[0];
+			const { layout: Layout }: Layer = view.layers[level];
+			return (
+				<LayerView
+					key={id}
+					id={id}
+					core={core}
+					view={view}
+					isPage={!Layout}
+					phase={phaseOf(id)}
+					className={className}
+					raised={swapping && id === incoming && outgoing !== undefined && incoming < outgoing}
+				>
+					{Layout ? (
+						<Layout>{renderLevel(core, snapshot, routes, level + 1, group)}</Layout>
+					) : (
+						// Prefer the latest element, so that props passed to a page stay live.
+						(routes.find((route) => route.path === view.route.path) ?? view.route).element
+					)}
+				</LayerView>
+			);
+		});
+	return first ? [<Fragment key="fallback">{fallback}</Fragment>, ...layers] : layers;
 };
 
 interface LayerViewProps {
@@ -174,10 +196,12 @@ interface LayerViewProps {
 	isPage: boolean;
 	phase: string;
 	className: string;
+	/** The entering layer comes earlier in the DOM than the leaving one. */
+	raised: boolean;
 	children: ReactNode;
 }
 
-const LayerView = ({ id, core, view, isPage, phase, className, children }: LayerViewProps) => {
+const LayerView = ({ id, core, view, isPage, phase, className, raised, children }: LayerViewProps) => {
 	const gate = useMemo(() => new Gate(() => core.ready(view)), [core, view]);
 	const state = useMemo<RouterState>(
 		() => ({
@@ -203,6 +227,7 @@ const LayerView = ({ id, core, view, isPage, phase, className, children }: Layer
 			ref={ref}
 			data-gs-layer={isPage ? 'page' : 'layout'}
 			data-gs-phase={phase}
+			data-gs-raised={raised || undefined}
 			className={phase === 'enter' || phase === 'leave' ? className : undefined}
 		>
 			<StateContext.Provider value={state}>

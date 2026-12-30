@@ -1,0 +1,49 @@
+# Changelog
+
+Every version lists what changed and what to do in your code. Newest first.
+
+## 0.2.0
+
+**Added**
+
+- `keepAlive` on `<Route>`. The page is hidden instead of unmounted while other pages are on top, and Back shows it as it was: form text, loaded data, scroll. Off by default.
+- `initialStack` gets the parsed address as a second argument: `(href, { path, query, hash })`.
+
+**Changed**
+
+- `navigate(to, { stack })` keeps the scroll position and `state` of pages that stay at the same place in the stack. Before, they were reset.
+
+**What to do**
+
+- Nothing is required. Existing code keeps working.
+- If you copy form text or search results into a store only so that they survive Back, you can use `<Route keepAlive>` instead. Keep the store for data that must survive a reload.
+- If `initialStack` compares `href` with a path, compare `path`. `href` includes the query and hash, so `/?from=bot` is not equal to `/`:
+
+  ```tsx
+  // before
+  initialStack={(href) => (href === '/' ? [] : ['/'])}
+  // after
+  initialStack={(href, { path }) => (path === '/' ? [] : ['/'])}
+  ```
+
+- If your end-to-end tests look for elements with CSS selectors, hidden pages of `keepAlive` routes are now in the DOM too. Match by role, or skip `[data-gs-phase=hidden]`.
+
+## 0.1.2
+
+**Fixed**
+
+- On Android, two Back presses at almost the same moment, three or more pages deep, could leave the URL and the page out of step, and the next Back left the app.
+
+**What to do:** update. No code changes.
+
+## 0.1.1
+
+**Added**
+
+- `llms.txt` and `skills/glidestack/SKILL.md` for AI agents, shipped in the package.
+
+**What to do:** nothing. The library itself did not change.
+
+## 0.1.0
+
+First release.

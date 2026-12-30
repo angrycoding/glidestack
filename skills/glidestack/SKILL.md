@@ -7,6 +7,8 @@ description: Build navigation with glidestack, a React stack router for mobile P
 
 The full API is in `llms.txt`, at the root of this package and at https://angrycoding.github.io/glidestack/llms.txt.
 
+Updating from an older version? Read `CHANGELOG.md` at the root of this package first: each version has a "What to do" part.
+
 ## When to use it
 
 Use it for a client-side React 18+ app that should feel like a phone app: a PWA or a Telegram Mini App.
@@ -109,9 +111,13 @@ connectTelegram(); // does nothing outside Telegram
 
 **Keeping filters or tabs of one page in the URL.** Every navigation mounts a new page, even if only the query changed, so its state resets. Use component state for things that change often.
 
-**Expecting the previous page to stay alive.** Going back mounts it again. Scroll is restored; form text and loaded data are not. Keep them in a store, or return a value with `back({ state })`.
+**Expecting the previous page to stay alive.** By default going back mounts it again. Scroll is restored; form text and loaded data are not. For forms, search and long lists add `keepAlive`: `<Route path="/search" element={<Search />} keepAlive />`. It needs version 0.2.0. Use a store for data that must survive a reload.
+
+**Using `keepAlive` everywhere.** Hidden pages stay in memory, and their timers, requests and media keep running. Effects do not run again on return. Turn it on only where losing state hurts.
 
 **Expecting `useBackHandler` to block everything.** It holds Back only. Links, `navigate()` and closing the tab still work. Leave from inside the handler's dialog with `back({ force: true })`.
+
+**Comparing `href` in `initialStack`.** It includes the query and hash, so `/?from=bot` is not `/`, and Home gets a stray Back button. Use the path: `initialStack={(href, { path }) => (path === '/' ? [] : ['/'])}`.
 
 **Touching `window.history` yourself.** The router owns it. Use `navigate` with `replace` or `stack`.
 
@@ -127,5 +133,7 @@ await expect(page.locator('[data-gs-phase=enter], [data-gs-phase=pending]')).toH
 await expect(page.getByRole('heading')).toHaveText('User 42');
 await page.evaluate(() => history.back()); // the system Back button
 ```
+
+Hidden pages of `keepAlive` routes stay in the DOM. `getByRole` skips them; CSS selectors such as `h1` do not.
 
 Check a real phone too. Desktop Chrome does not show how iOS Safari or Telegram handle Back.

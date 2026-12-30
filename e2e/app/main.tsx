@@ -30,6 +30,7 @@ declare global {
 		glide: typeof glide;
 		rootBacks: number;
 		layoutMounts: number;
+		formMounts: number;
 		openSlow?: () => void;
 		telegram: { visible?: boolean; click?: () => void };
 	}
@@ -39,6 +40,7 @@ const options = window.options ?? {};
 window.glide = glide;
 window.rootBacks = 0;
 window.layoutMounts = 0;
+window.formMounts = 0;
 document.documentElement.style.setProperty('--gs-duration', `${options.duration ?? 60}ms`);
 
 window.telegram = {};
@@ -109,6 +111,24 @@ const Lazy = lazy(async () => {
 	return { default: () => <Page name="Lazy" /> };
 });
 
+const Form = ({ name }: { name: string }) => {
+	const [held, setHeld] = useState(false);
+	const [asked, setAsked] = useState(0);
+	useBackHandler(() => setAsked((count) => count + 1), held);
+	useEffect(() => {
+		window.formMounts++;
+		return () => void window.formMounts--;
+	}, []);
+	return (
+		<Page name={name}>
+			<b>{asked}</b>
+			<input aria-label={name} />
+			<button onClick={() => setHeld(!held)}>{held ? 'release' : 'hold'}</button>
+			<div style={{ height: 3000 }} />
+		</Page>
+	);
+};
+
 const Tabs = ({ children }: { children: ReactNode }) => {
 	const { path } = useRouter();
 	useEffect(() => void window.layoutMounts++, []);
@@ -135,7 +155,7 @@ createRoot(document.getElementById('root')!).render(
 			nonce={options.nonce}
 			transition={options.transition}
 			readyTimeout={options.readyTimeout}
-			initialStack={options.initialStack && (() => options.initialStack!)}
+			initialStack={options.initialStack && ((_href, { path }) => (path === '/' ? [] : options.initialStack!))}
 			onRootBack={options.trapRoot ? () => void window.rootBacks++ : undefined}
 			fallback={<p>splash</p>}
 		>
@@ -150,6 +170,8 @@ createRoot(document.getElementById('root')!).render(
 				<Route path="/tabs/b" element={<Page name="Tab B" />} layout={Tabs} />
 				<Route path="/tabs/c" element={<Page name="Tab C" />} layout={[Tabs, Inner]} />
 			</>
+			<Route path="/form" element={<Form name="Form" />} keepAlive />
+			<Route path="/tabs/form" element={<Form name="Tab Form" />} layout={Tabs} keepAlive />
 			<Route path="/files/$rest*" element={<Page name="Files" />} />
 		</Router>
 	</StrictMode>,
