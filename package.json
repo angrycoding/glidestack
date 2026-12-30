@@ -1,6 +1,6 @@
 {
 	"name": "glidestack",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "React router with native-feeling page transitions for mobile PWAs and Telegram Mini Apps. Back button control, persistent nested layouts, no dependencies.",
 	"keywords": [
 		"react",
