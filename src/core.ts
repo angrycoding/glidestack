@@ -24,7 +24,10 @@ export interface NavigateOptions {
 	transition?: Transition;
 	/** Which way the animation plays. Handy for tabs. */
 	direction?: Direction;
-	/** Swap the current page instead of stacking a new one. */
+	/**
+	 * Swap the current page instead of stacking a new one. If only the query or hash differs and no `transition`
+	 * is given, the page stays mounted and gets the new address.
+	 */
 	replace?: boolean;
 	/** Rewrite the whole back stack. The target is appended if it is not already last. */
 	stack?: string[];
@@ -204,6 +207,9 @@ export class RouterCore {
 			console.warn(`[glidestack] No route matches "${href}".`);
 			return false;
 		}
+		if (options.replace && !options.stack && !options.transition && !options.direction && this.readdress(entry, view)) {
+			return true;
+		}
 
 		let stack: Entry[];
 		if (options.stack) {
@@ -223,6 +229,29 @@ export class RouterCore {
 		this.begin(view, { kind: 'push', stack }, transitionClass(transition, direction), direction);
 		return true;
 	};
+
+	/** Gives the open page a new query or hash without mounting it again. */
+	private readdress(entry: Entry, view: View): boolean {
+		const { current } = this.snapshot;
+		const top = this.stack.at(-1);
+		if (!current || !top || top.href === entry.href) return false;
+		if (current.path !== view.path || current.route.path !== view.route.path) return false;
+
+		clearTimeout(this.pending?.timer);
+		this.pending = undefined;
+		this.stack = [...this.stack.slice(0, -1), { ...top, ...entry, transition: top.transition }];
+		Object.assign(view, {
+			layers: current.layers,
+			transition: current.transition,
+			canGoBack: current.canGoBack,
+		} satisfies Partial<View>);
+		// The page is about to register its handlers again. Until then the old ones must keep holding Back.
+		for (const guard of this.guards) if (guard.view === current) guard.view = view;
+		this.top = view;
+		this.syncHistory();
+		this.update({ current: view, next: undefined, phase: 'idle', className: '' });
+		return true;
+	}
 
 	/** Returns false when there is nothing to go back to. */
 	back = (options: BackOptions = {}): boolean => {
@@ -255,6 +284,14 @@ export class RouterCore {
 			'slide';
 		this.begin(view, { kind: 'back', stack }, transitionClass(transition, 'back'), 'back');
 		return true;
+	};
+
+	/** Scrolls the open page to its top. Smooth, unless the user prefers reduced motion. */
+	scrollToTop = (): void => {
+		const layer = this.top?.layers.at(-1);
+		const element = layer && this.elements.get(layer.id);
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		element?.scrollTo({ top: 0, behavior: calm ? 'instant' : 'smooth' });
 	};
 
 	/** While registered, `run` is called instead of going back from this view. */

@@ -372,6 +372,83 @@ const back = async (page: Page, name: string, options: object = {}) => {
 };
 const formMounts = (page: Page) => page.evaluate(() => window.formMounts);
 
+for (const motion of ['no-preference', 'reduce'] as const) {
+	test(`scrollToTop moves only the open page: ${motion}`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: motion });
+		await open(page, '/form');
+		const layer = (name: string) =>
+			page.locator('[data-gs-layer=page]').filter({ has: page.getByLabel(name, { exact: true }) });
+		const scrollTop = (name: string) => layer(name).evaluate((element) => element.scrollTop);
+		const scrollDown = (name: string) => layer(name).evaluate((element) => void (element.scrollTop = 900));
+		await scrollDown('Form');
+		await go(page, '/tabs/form', 'Tab Form');
+		await scrollDown('Tab Form');
+
+		const first = await page.evaluate(() => {
+			window.glide.scrollToTop();
+			return document.querySelector('section [data-gs-layer=page]')!.scrollTop;
+		});
+		expect(first === 0).toBe(motion === 'reduce');
+		await expect.poll(() => scrollTop('Tab Form')).toBe(0);
+		expect(await scrollTop('Form')).toBe(900);
+	});
+}
+
+test('tapping the open tab scrolls up and keeps the page', async ({ page }) => {
+	await open(page, '/tabs/form');
+	await page.getByLabel('Tab Form').fill('draft');
+	const layer = page.locator('section [data-gs-layer=page]');
+	await layer.evaluate((element) => void (element.scrollTop = 900));
+	await page.getByText('form tab').click();
+	await expect.poll(() => layer.evaluate((element) => element.scrollTop)).toBe(0);
+	await expect(page.getByLabel('Tab Form')).toHaveValue('draft');
+	expect(await formMounts(page)).toBe(1);
+});
+
+test('replacing only the query keeps the page mounted', async ({ page }) => {
+	await page.goto('/server.txt');
+	await open(page);
+	await go(page, '/form', 'Form');
+	await page.getByLabel('Form').fill('draft');
+	await page.getByText('hold').click();
+	await page.evaluate(() => {
+		(window as any).phases = [];
+		const note = () => {
+			for (const layer of document.querySelectorAll('[data-gs-phase]'))
+				(window as any).phases.push(layer.getAttribute('data-gs-phase'));
+		};
+		new MutationObserver(note).observe(document.body, { subtree: true, childList: true, attributes: true });
+		window.glide.navigate('?q=tea', { replace: true, state: 'filter' });
+	});
+	await expect(page.locator('output')).toHaveText('{"href":"/form?q=tea","state":"filter"}');
+	await expect(page).toHaveURL('/form?q=tea');
+	await expect(page.getByLabel('Form')).toHaveValue('draft');
+	expect(await formMounts(page)).toBe(1);
+	expect(await page.evaluate(() => [...new Set((window as any).phases)])).toEqual(['idle']);
+
+	// Back is still held, and the stack has not grown.
+	await systemBack(page);
+	await expect(page.locator('b')).toHaveText('1');
+	await expect(page).toHaveURL('/form?q=tea');
+	await page.getByText('release').click();
+	await systemBack(page);
+	await shows(page, 'Home');
+	await systemBack(page);
+	await expect(page).toHaveURL('/server.txt');
+});
+
+test('a new query opens a new page when pushed or given a transition', async ({ page }) => {
+	await open(page, '/form');
+	await page.getByLabel('Form').fill('draft');
+	await go(page, '/form?q=1', 'Form', { replace: true, transition: 'fade' });
+	await expect(page.getByLabel('Form')).toHaveValue('');
+	await go(page, '/item/1?tab=a', 'Item 1');
+	await go(page, '/item/1?tab=b', 'Item 1');
+	await expect(page.locator('p')).toHaveText(['b ']);
+	await back(page, 'Item 1');
+	await expect(page.locator('p')).toHaveText(['a ']);
+});
+
 test('keepAlive keeps the page until it is closed', async ({ page }) => {
 	await open(page);
 	await go(page, '/form', 'Form');

@@ -140,6 +140,17 @@ const Tabs = ({ children }: { children: ReactNode }) => {
 				</Link>{' '}
 				<Link to="/tabs/b" stack={['/', '/tabs/b']}>
 					tab b
+				</Link>{' '}
+				<Link
+					to="/tabs/form"
+					stack={['/tabs/form']}
+					onClick={(event) => {
+						if (path !== '/tabs/form') return;
+						event.preventDefault();
+						glide.scrollToTop();
+					}}
+				>
+					form tab
 				</Link>
 			</nav>
 			<section style={{ position: 'absolute', inset: '40px 0 0' }}>{children}</section>

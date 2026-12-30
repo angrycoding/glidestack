@@ -24,6 +24,9 @@ export const navigate = (to: string, options?: NavigateOptions): boolean => acti
 export const back = (options?: BackOptions): boolean => active?.back(options) ?? false;
 export const canGoBack = (): boolean => active?.getSnapshot().canGoBack ?? false;
 
+/** Scrolls the open page to its top. Blocks that scroll inside the page are left alone. */
+export const scrollToTop = (): void => active?.scrollToTop();
+
 /** Calls the listener whenever the mounted router changes. Returns an unsubscribe function. */
 export const subscribe = (listener: () => void): (() => void) => {
 	listeners.add(listener);

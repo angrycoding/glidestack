@@ -88,16 +88,16 @@ connectTelegram(); // does nothing outside Telegram
 
 **Using React Router's API.** These names do not exist here:
 
-| React Router        | glidestack                                                       |
-| ------------------- | ---------------------------------------------------------------- |
-| `useNavigate()`     | `useRouter().navigate`, or `navigate` imported from `glidestack` |
-| `navigate(-1)`      | `back()`                                                         |
-| `<Outlet />`        | `children` of the layout                                         |
-| nested `<Route>`    | a flat list, with `layout={Tabs}` or `layout={[Outer, Inner]}`   |
-| `/user/:id`         | `/user/$id`                                                      |
-| `/files/*`          | `/files/$path*`                                                  |
-| `useLocation()`     | `useRouter()` gives `path`, `query`, `hash`, `state`             |
-| `useSearchParams()` | `useRouter().query`, read-only                                   |
+| React Router        | glidestack                                                                    |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `useNavigate()`     | `useRouter().navigate`, or `navigate` imported from `glidestack`              |
+| `navigate(-1)`      | `back()`                                                                      |
+| `<Outlet />`        | `children` of the layout                                                      |
+| nested `<Route>`    | a flat list, with `layout={Tabs}` or `layout={[Outer, Inner]}`                |
+| `/user/:id`         | `/user/$id`                                                                   |
+| `/files/*`          | `/files/$path*`                                                               |
+| `useLocation()`     | `useRouter()` gives `path`, `query`, `hash`, `state`                          |
+| `useSearchParams()` | read `useRouter().query`, set with `navigate('?sort=new', { replace: true })` |
 
 **No sized parent.** Pages are `position: absolute; inset: 0`. The element around `<Router>`, and the one around `children` in every layout, needs a size and a `position`. Without that, pages cover the whole screen or collapse to nothing.
 
@@ -109,7 +109,7 @@ connectTelegram(); // does nothing outside Telegram
 
 **Never calling `usePageReady(true)`.** The page then appears only after `readyTimeout`, 3 seconds. Pass `true` on errors too: `usePageReady(!!data || !!error)`.
 
-**Keeping filters or tabs of one page in the URL.** Every navigation mounts a new page, even if only the query changed, so its state resets. Use component state for things that change often.
+**Changing filters in the URL without `replace`.** `navigate('?sort=new')` opens a new page on top, and its state starts from zero. Use `navigate('?sort=new', { replace: true })`: the page stays mounted and `useRouter().query` updates. In 0.2.0 and older it remounts either way.
 
 **Expecting the previous page to stay alive.** By default going back mounts it again. Scroll is restored; form text and loaded data are not. For forms, search and long lists add `keepAlive`: `<Route path="/search" element={<Search />} keepAlive />`. It needs version 0.2.0. Use a store for data that must survive a reload.
 
@@ -118,6 +118,8 @@ connectTelegram(); // does nothing outside Telegram
 **Expecting `useBackHandler` to block everything.** It holds Back only. Links, `navigate()` and closing the tab still work. Leave from inside the handler's dialog with `back({ force: true })`.
 
 **Comparing `href` in `initialStack`.** It includes the query and hash, so `/?from=bot` is not `/`, and Home gets a stray Back button. Use the path: `initialStack={(href, { path }) => (path === '/' ? [] : ['/'])}`.
+
+**Calling `window.scrollTo`.** The window does not scroll, each page does. Use `scrollToTop()` from `glidestack` (newer than 0.2.0), and do not look for the page by `data-gs-layer`: that attribute is internal.
 
 **Touching `window.history` yourself.** The router owns it. Use `navigate` with `replace` or `stack`.
 

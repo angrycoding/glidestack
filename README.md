@@ -79,6 +79,29 @@ Tabs should not pile up in the back stack, and they should slide the right way:
 
 `stack` replaces the whole back stack. Here Back from Search always leads to the feed.
 
+To scroll up when the open tab is tapped, as phone apps do, use `scrollToTop()`:
+
+```tsx
+import { Link, scrollToTop, useRouter } from 'glidestack';
+
+const FeedTab = () => {
+	const { path } = useRouter();
+	return (
+		<Link
+			to="/feed"
+			stack={['/feed']}
+			onClick={(event) => {
+				if (path !== '/feed') return;
+				event.preventDefault(); // stay on this page
+				scrollToTop();
+			}}
+		>
+			Feed
+		</Link>
+	);
+};
+```
+
 ## Hold the Back button
 
 ```tsx
@@ -188,7 +211,7 @@ Animations are off for people who prefer reduced motion.
 - `usePending()` tells whether the next page is getting ready.
 - `useBackHandler(handler, enabled?)` handles Back instead of the router.
 
-Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
+These functions are imported from `glidestack` and also work outside React: `navigate`, `back`, `canGoBack`, `subscribe`, and `scrollToTop`, which scrolls the open page to its top. `window.scrollTo` does nothing here, because each page scrolls in its own box.
 
 ## Common questions
 
@@ -209,7 +232,8 @@ Outside React, import `navigate`, `back`, `canGoBack` and `subscribe`.
 - iOS Safari draws its own edge-swipe animation, so a swipe back can animate twice. There is no gesture-driven swipe yet.
 - If you would rather load the CSS yourself, `import 'glidestack/style.css'`. The router notices and adds nothing.
 - One `<Router>` per page.
-- Every navigation opens a new page, even if only the query changed. Use component state for things that change often, such as filters.
+- To change only the query or hash, for example for filters, use `replace`: `navigate('?sort=new', { replace: true })`. The page stays mounted and `useRouter().query` updates. Without `replace`, or with a `transition`, a new page opens.
+- Scroll is restored on Back for the page itself. It is not restored in three cases: for blocks that scroll inside a page (use `keepAlive`), when the page is still too short because its data is not there yet (use `usePageReady` or `keepAlive`), and after a reload.
 - On the server the router renders only `fallback`.
 
 ## For AI agents

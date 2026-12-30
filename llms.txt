@@ -50,7 +50,7 @@ Pages are absolutely positioned: the parent of `<Router>`, and the element aroun
 
 - `transition`: `'slide' | 'push' | 'modal' | 'fade' | 'none' | { forward: string; back: string }` (your own class names)
 - `direction`: `'forward' | 'back'`, which way the animation plays, for tabs
-- `replace`: swap the current page
+- `replace`: swap the current page. If only the query or hash differs and no `transition` or `direction` is given, the page stays mounted and `useRouter()` updates: `navigate('?sort=new', { replace: true })`
 - `stack`: `string[]`, rewrite the whole back stack. Pages that stay at the same place in it keep their scroll, `state` and `keepAlive` content
 - `state`: any value, read with `useRouter().state`; in memory only
 
@@ -64,7 +64,7 @@ Hooks, for use inside pages and layouts:
 - `usePending()`: true while the next page is getting ready
 - `useBackHandler(handler, enabled = true)`: while enabled, Back calls the handler and the page stays. Covers the system button, Telegram's button and `back()`, not links
 
-Outside React: `navigate`, `back`, `canGoBack()` and `subscribe(listener)` are exported from `glidestack`.
+Functions that also work outside React, exported from `glidestack`: `navigate`, `back`, `canGoBack()`, `subscribe(listener)`, and `scrollToTop()`, which scrolls the open page to its top. `window.scrollTo` does nothing: each page scrolls in its own box. In a tab bar, call `event.preventDefault()` and `scrollToTop()` in the `onClick` of the open tab's `<Link>`
 
 Telegram: `import { connectTelegram } from 'glidestack/telegram'`, call `connectTelegram()` once after Telegram's script has loaded. The header Back button then follows the stack. Returns a function that disconnects.
 
@@ -72,7 +72,7 @@ CSS variables: `--gs-duration`, `--gs-easing`, `--gs-background`. Custom transit
 
 ## Good to know
 
-- Every navigation mounts a new page. Going back mounts the previous page again and restores only its scroll, unless its route has `keepAlive`.
+- Every navigation mounts a new page, except `replace` that only changes the query or hash. Going back mounts the previous page again and restores only its scroll, unless its route has `keepAlive`. Scroll is not restored for blocks that scroll inside a page (use `keepAlive`), for a page still too short because its data is missing (use `usePageReady` or `keepAlive`), and after a reload.
 - There is no swipe-back gesture. iOS Safari draws its own edge swipe.
 - Names from React Router (`useNavigate`, `Outlet`, `:id`) do not exist here.
 

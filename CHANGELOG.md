@@ -2,6 +2,22 @@
 
 Every version lists what changed and what to do in your code. Newest first.
 
+## Unreleased
+
+**Added**
+
+- `scrollToTop()` scrolls the open page to its top, smoothly unless the user prefers reduced motion. It works from anywhere, for example from a tab bar.
+
+**Changed**
+
+- `navigate(to, { replace: true })` and `<Link replace>` keep the page mounted when only the query or hash differs and no `transition` or `direction` is given. Before, the page was mounted again.
+
+**What to do**
+
+- If you find the page by `data-gs-layer` to scroll it, call `scrollToTop()` instead. That attribute is internal and may change.
+- If filters live in component state only because the URL reset the page, you can move them to the query: `navigate('?sort=new', { replace: true })`, then read `useRouter().query`.
+- If a page loads data once on mount and you replace its query, make it depend on `useRouter().query`, or pass a `transition` to get a new page as before.
+
 ## 0.2.0
 
 **Added**
