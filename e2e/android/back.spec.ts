@@ -164,8 +164,7 @@ test('initialStack works after a tap', async ({ page, device }) => {
 test('Back shows a keepAlive page as it was', async ({ page, device }) => {
 	await open(page, '/form');
 	await shows(page, 'Form');
-	await tap(page, page.getByText('hold'));
-	await tap(page, page.getByText('release'));
+	await tap(page, page.locator('h1'));
 	await page.getByLabel('Form').evaluate((input: HTMLInputElement) => (input.value = 'draft'));
 	await page.evaluate(() => void window.glide.navigate('/item/1'));
 	await expect(page.locator('[data-gs-phase=hidden]')).toHaveCount(1);
