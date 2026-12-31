@@ -19,6 +19,8 @@ const test = base.extend<{ page: Page }, { device: AndroidDevice; chrome: Browse
 			const [device] = await _android.devices();
 			if (!device) throw new Error('No Android device. Check `adb devices`.');
 			await device.shell('settings put global window_animation_scale 0');
+			// On a slow emulator the launcher may hang, and its "isn't responding" dialog takes every key press.
+			if (device.serial().startsWith('emulator')) await device.shell('settings put global hide_error_dialogs 1');
 			// Changing this later would restart Chrome.
 			const mode = String(await device.shell('settings get secure navigation_mode')).trim();
 			if (mode !== '2') throw new Error('Turn on gesture navigation on the device.');
@@ -65,6 +67,14 @@ const tap = async (page: Page, target: Locator) => {
 	const box = (await target.boundingBox())!;
 	await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 };
+/** The dialog may have opened before we turned such dialogs off. It goes away with the app that hangs. */
+const closeCrashDialog = async (device: AndroidDevice) => {
+	const focus = String(await device.shell('dumpsys window | grep mCurrentFocus'));
+	const [, app] = /Application Not Responding: ([\w.]+)/.exec(focus) ?? [];
+	if (!app) return;
+	console.log(`${app} is not responding, stopping it`);
+	await device.shell(`am force-stop ${app}`);
+};
 /** Right after boot Android may lose the first key press. */
 const warmUp = async (page: Page, device: AndroidDevice) => {
 	await page.goto(`${SITE}/server.txt`);
@@ -72,6 +82,7 @@ const warmUp = async (page: Page, device: AndroidDevice) => {
 	await tap(page, page.getByText('item 1', { exact: true }));
 	await shows(page, 'Item 1');
 	await expect(async () => {
+		await closeCrashDialog(device);
 		await pressBack(device);
 		await expect(page.locator('h1')).toHaveText(['Home'], { timeout: 3000 });
 	})
