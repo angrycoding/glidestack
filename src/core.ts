@@ -4,7 +4,7 @@ import { cleanPath, matchPath, parseHref, type Location } from './match.js';
 export type Direction = 'forward' | 'back';
 
 /** A built-in preset, or your own pair of class names. */
-export type Transition = 'slide' | 'push' | 'modal' | 'fade' | 'none' | { forward: string; back: string };
+export type Transition = 'slide' | 'push' | 'modal' | 'drop' | 'fade' | 'none' | { forward: string; back: string };
 
 export type Layout = ComponentType<{ children: ReactNode }>;
 
@@ -298,7 +298,12 @@ export class RouterCore {
 	guard = (view: View, run: () => void) => {
 		const guard = { view, run };
 		// In a microtask, so that StrictMode's mount-unmount-mount does not touch the history.
-		const sync = () => queueMicrotask(() => this.attached && this.top === view && this.syncHistory());
+		const sync = () =>
+			queueMicrotask(() => {
+				if (!this.attached || this.top !== guard.view) return;
+				this.syncHistory();
+				for (const listener of [...this.listeners]) listener();
+			});
 		this.guards.push(guard);
 		sync();
 		return () => {
@@ -306,6 +311,9 @@ export class RouterCore {
 			sync();
 		};
 	};
+
+	/** Whether Back does something inside the app: there is a page below, or the open page holds it. */
+	handlesBack = (): boolean => this.stack.length > 1 || !!this.activeGuard();
 
 	private activeGuard() {
 		return this.guards.findLast((guard) => guard.view === this.top);

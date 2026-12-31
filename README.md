@@ -142,11 +142,11 @@ import { connectTelegram } from 'glidestack/telegram';
 connectTelegram(); // uses window.Telegram.WebApp
 ```
 
-Telegram's header Back button now appears whenever there is somewhere to go back to. Launch data in the URL hash is ignored by the router.
+Telegram's header Back button now appears whenever there is somewhere to go back to, and also while `useBackHandler` is on, so it can close a sheet on the first page. Do not call `BackButton.show()` or `hide()` yourself. Launch data in the URL hash is ignored by the router.
 
 ## Transitions
 
-`slide` (default), `push`, `modal`, `fade` and `none`. Set one on `<Router>`, on a `<Route>`, or for a single navigation. Going back plays the transition the page was opened with, in reverse.
+`slide` (default), `push`, `modal` (from the bottom), `drop` (from the top), `fade` and `none`. Set one on `<Router>`, on a `<Route>`, or for a single navigation. Going back plays the transition the page was opened with, in reverse.
 
 Tune them with CSS variables:
 
@@ -169,9 +169,31 @@ Or bring your own classes:
 	animation-name: zoom;
 }
 .zoom-in[data-gs-phase='leave'] {
+	animation-name: gs-stay; /* stays still underneath */
+}
+.zoom-out[data-gs-phase='enter'] {
 	animation-name: gs-stay;
 }
+.zoom-out[data-gs-phase='leave'] {
+	z-index: 1; /* the page you close must be on top */
+	animation-name: unzoom;
+}
+
+@keyframes zoom {
+	from {
+		transform: scale(0.8);
+		opacity: 0;
+	}
+}
+@keyframes unzoom {
+	to {
+		transform: scale(0.8);
+		opacity: 0;
+	}
+}
 ```
+
+Each navigation has an `enter` page and a `leave` page. The entering page is on top unless you say otherwise, so going back needs that `z-index`.
 
 Animations are off for people who prefer reduced motion.
 

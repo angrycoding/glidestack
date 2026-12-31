@@ -121,7 +121,11 @@ connectTelegram(); // does nothing outside Telegram
 
 **Calling `window.scrollTo`.** The window does not scroll, each page does. Use `scrollToTop()` from `glidestack` (since 0.3.0), and do not look for the page by `data-gs-layer`: that attribute is internal.
 
+**Showing Telegram's `BackButton` yourself.** `connectTelegram()` shows and hides it, also for a sheet on the first page that uses `useBackHandler` (since 0.4.0). Calls to `show()` and `hide()` of your own will fight with it.
+
 **Touching `window.history` yourself.** The router owns it. Use `navigate` with `replace` or `stack`.
+
+**Custom transitions without the way back.** `{ forward, back }` needs styles for four cases: `enter` and `leave` for each class. In the `back` class give `leave` a `z-index: 1`, or the returning page hides the animation. For a page from the top use the built-in `drop`.
 
 **Transparent pages.** Two pages overlap while they move. Set `--gs-background` to the app's background colour.
 

@@ -39,6 +39,7 @@ export const css = /* css */ `
 /* Going back, the old page is the one on top. */
 .gs-slide-back[data-gs-phase='leave'],
 .gs-modal-back[data-gs-phase='leave'],
+.gs-drop-back[data-gs-phase='leave'],
 .gs-fade-back[data-gs-phase='leave'] {
 	z-index: 1;
 }
@@ -87,6 +88,20 @@ export const css = /* css */ `
 	animation-name: gs-to-bottom;
 }
 
+/* drop: modal upside down, comes from the top */
+.gs-drop-forward[data-gs-phase='enter'] {
+	animation-name: gs-from-top;
+}
+.gs-drop-forward[data-gs-phase='leave'] {
+	animation-name: gs-stay;
+}
+.gs-drop-back[data-gs-phase='enter'] {
+	animation-name: gs-stay;
+}
+.gs-drop-back[data-gs-phase='leave'] {
+	animation-name: gs-to-top;
+}
+
 .gs-fade-forward[data-gs-phase='enter'] {
 	animation-name: gs-fade-in;
 }
@@ -128,6 +143,16 @@ export const css = /* css */ `
 @keyframes gs-to-bottom {
 	to {
 		transform: translateY(100%);
+	}
+}
+@keyframes gs-from-top {
+	from {
+		transform: translateY(-100%);
+	}
+}
+@keyframes gs-to-top {
+	to {
+		transform: translateY(-100%);
 	}
 }
 @keyframes gs-under {

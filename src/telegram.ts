@@ -1,4 +1,4 @@
-import { back, canGoBack, subscribe } from './active.js';
+import { back, handlesBack, subscribe } from './active.js';
 
 /** The part of `Telegram.WebApp` this adapter needs. */
 export interface TelegramWebApp {
@@ -11,7 +11,7 @@ export interface TelegramWebApp {
 }
 
 /**
- * Shows Telegram's header Back button whenever there is a page to go back to.
+ * Shows Telegram's header Back button whenever there is a page to go back to, or `useBackHandler` is on.
  * Returns a function that undoes everything.
  */
 export const connectTelegram = (
@@ -22,8 +22,8 @@ export const connectTelegram = (
 
 	let visible: boolean | undefined;
 	const sync = () => {
-		if (visible === canGoBack()) return;
-		visible = canGoBack();
+		if (visible === handlesBack()) return;
+		visible = handlesBack();
 		if (visible) button.show();
 		else button.hide();
 	};

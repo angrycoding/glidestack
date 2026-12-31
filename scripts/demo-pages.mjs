@@ -9,8 +9,8 @@ const PAGES = {
 		'Live demos of a stack router for React: native-feeling page transitions, a Back button you control, nested layouts that stay mounted.',
 	],
 	motion: [
-		'Page transitions in React: slide, modal, fade and custom | glidestack',
-		'Try five built-in page transitions and two custom CSS ones. Going back plays the same animation in reverse.',
+		'Page transitions in React: slide, modal, drop, fade and custom | glidestack',
+		'Try six built-in page transitions and two custom CSS ones. Going back plays the same animation in reverse.',
 	],
 	layouts: [
 		'Persistent nested layouts in React | glidestack',

@@ -23,6 +23,8 @@ export const activate = (core: RouterCore) => {
 export const navigate = (to: string, options?: NavigateOptions): boolean => active?.navigate(to, options) ?? false;
 export const back = (options?: BackOptions): boolean => active?.back(options) ?? false;
 export const canGoBack = (): boolean => active?.getSnapshot().canGoBack ?? false;
+/** Not public: for buttons that must also work while `useBackHandler` holds the first page. */
+export const handlesBack = (): boolean => active?.handlesBack() ?? false;
 
 /** Scrolls the open page to its top. Blocks that scroll inside the page are left alone. */
 export const scrollToTop = (): void => active?.scrollToTop();

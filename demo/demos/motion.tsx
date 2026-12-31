@@ -6,6 +6,7 @@ const MOVES: { name: string; transition: Transition; note: string }[] = [
 	{ name: 'slide', transition: 'slide', note: 'The default. The page below moves slower.' },
 	{ name: 'push', transition: 'push', note: 'Side by side. Good for tabs.' },
 	{ name: 'modal', transition: 'modal', note: 'Rises over a page that stays still.' },
+	{ name: 'drop', transition: 'drop', note: 'The same from the top.' },
 	{ name: 'fade', transition: 'fade', note: 'For when direction means nothing.' },
 	{ name: 'none', transition: 'none', note: 'Instant.' },
 	{
@@ -67,7 +68,7 @@ const Moved = () => {
 export const motion = {
 	path: '/motion',
 	name: 'Transitions',
-	summary: 'Five built in, or bring your own',
+	summary: 'Six built in, or bring your own',
 	about: 'Slow the animation down to see what each page does. Going back mirrors the way you came in.',
 	code: `<Link to="/card" transition="modal">
 

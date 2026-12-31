@@ -550,7 +550,7 @@ const onTop = (page: Page) =>
 			?.getAttribute('data-gs-phase');
 	});
 
-for (const transition of ['slide', 'modal', 'fade'] as const) {
+for (const transition of ['slide', 'modal', 'drop', 'fade'] as const) {
 	test(`layers overlap the right way around a kept page: ${transition}`, async ({ page }) => {
 		await open(page, '/tabs/form', { duration: 700, transition });
 		await go(page, '/item/1', 'Item 1');
@@ -595,6 +595,28 @@ test('works under a base path', async ({ page }) => {
 	await systemBack(page);
 	await shows(page, 'Home');
 	await expect(page.getByText('item 1', { exact: true })).toHaveAttribute('href', '/app/item/1');
+});
+
+test('Telegram Back button shows on the first page while Back is held', async ({ page }) => {
+	const visible = () => page.evaluate(() => window.telegram.visible);
+	await open(page, '/guarded');
+	await shows(page, 'Guarded');
+	expect(await visible()).toBe(false);
+	await page.getByText('hold').click();
+	await expect.poll(visible).toBe(true);
+	expect(await page.evaluate(() => window.glide.canGoBack())).toBe(false);
+	await page.evaluate(() => window.telegram.click!());
+	await expect(page.locator('b')).toHaveText('1');
+	await expect(page).toHaveURL('/guarded');
+	await page.getByText('release').click();
+	await expect.poll(visible).toBe(false);
+
+	// The page that held Back is gone, and so is the button.
+	await page.getByText('hold').click();
+	await expect.poll(visible).toBe(true);
+	await page.evaluate(() => void window.glide.navigate('/item/1', { replace: true }));
+	await shows(page, 'Item 1');
+	await expect.poll(visible).toBe(false);
 });
 
 test('Telegram Back button follows the stack', async ({ page }) => {
@@ -665,7 +687,7 @@ test('respects reduced motion', async ({ page }) => {
 	await shows(page, 'Item 1');
 });
 
-for (const transition of ['slide', 'push', 'modal', 'fade', 'none'] as const) {
+for (const transition of ['slide', 'push', 'modal', 'drop', 'fade', 'none'] as const) {
 	test(`transition: ${transition}`, async ({ page }) => {
 		await open(page, '/', { transition, duration: 100 });
 		await page.getByText('item 1', { exact: true }).click();

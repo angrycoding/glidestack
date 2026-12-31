@@ -2,6 +2,22 @@
 
 Every version lists what changed and what to do in your code. Newest first.
 
+## 0.4.0
+
+**Added**
+
+- The `drop` transition: like `modal`, but from the top.
+- The README shows a complete custom transition, including the way back.
+
+**Fixed**
+
+- With `connectTelegram()`, Telegram's Back button stayed hidden on the first page while `useBackHandler` was on, so an open sheet could not be closed with it. Now the button shows as long as the handler is on.
+
+**What to do**
+
+- If you call `BackButton.show()` and `hide()` yourself to work around this, remove those calls.
+- If you wrote your own classes for a page that comes from the top, you can use `transition="drop"`.
+
 ## 0.3.0
 
 **Added**
