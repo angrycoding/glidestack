@@ -106,10 +106,17 @@ export const Router = ({ children, fallback, nonce, ...options }: RouterProps) =
 		return () => {
 			core.stop();
 			deactivate();
+			document.documentElement.removeAttribute('data-gs-busy');
 		};
 	}, [core]);
 
 	const { next, phase } = snapshot;
+	// Always present while the router runs, so a test can tell "done" from "not started yet".
+	useIsomorphicLayoutEffect(
+		() => document.documentElement.setAttribute('data-gs-busy', String(phase !== 'idle')),
+		[phase],
+	);
+
 	useIsomorphicLayoutEffect(() => {
 		if (!next || phase !== 'running') return;
 

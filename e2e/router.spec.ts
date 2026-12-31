@@ -8,7 +8,12 @@ const open = async (page: Page, path = '/', options: TestOptions = {}) => {
 };
 const heading = (page: Page) => page.locator('h1');
 const systemBack = (page: Page) => page.evaluate(() => history.back());
-const settled = (page: Page) => expect(page.locator('[data-gs-phase=enter], [data-gs-phase=pending]')).toHaveCount(0);
+const isBusy = (page: Page, busy: boolean) =>
+	expect(page.locator('html')).toHaveAttribute('data-gs-busy', String(busy));
+const settled = async (page: Page) => {
+	await expect(page.locator('[data-gs-phase=enter], [data-gs-phase=pending]')).toHaveCount(0);
+	await isBusy(page, false);
+};
 const shows = async (page: Page, name: string) => {
 	await expect(heading(page)).toHaveText([name]);
 	await settled(page);
@@ -150,6 +155,47 @@ test('usePageReady holds the transition', async ({ page }) => {
 	await shows(page, 'Slow ready');
 	await expect(page).toHaveURL('/slow');
 	await expect(page.locator('i')).toHaveAttribute('data-pending', 'false');
+});
+
+test('data-gs-busy is on while a page loads and moves', async ({ page }) => {
+	await open(page, '/', { readyTimeout: 30_000, transition: 'slide', duration: 600 });
+	await shows(page, 'Home');
+	await page.evaluate(() => {
+		const seen: string[] = ((window as any).seen = []);
+		new MutationObserver(() => {
+			const phases = [...document.querySelectorAll('[data-gs-phase]')].map((layer) =>
+				layer.getAttribute('data-gs-phase'),
+			);
+			const phase = ['pending', 'enter'].find((name) => phases.includes(name)) ?? 'idle';
+			const entry = `${phase} ${document.documentElement.getAttribute('data-gs-busy')}`;
+			if (seen.at(-1) !== entry) seen.push(entry);
+		}).observe(document, { subtree: true, childList: true, attributeFilter: ['data-gs-phase', 'data-gs-busy'] });
+	});
+	await page.getByText('slow').click();
+	// Right after the click, without waiting: this is what makes it safe to use in a test.
+	expect(await page.evaluate(() => document.documentElement.getAttribute('data-gs-busy'))).toBe('true');
+	await page.evaluate(() => window.openSlow!());
+	await shows(page, 'Slow ready');
+	await systemBack(page);
+	await shows(page, 'Home');
+	expect(await page.evaluate(() => (window as any).seen)).toEqual([
+		'pending true',
+		'enter true',
+		'idle false',
+		'pending true',
+		'enter true',
+		'idle false',
+	]);
+});
+
+test('data-gs-busy goes off when a loading page is cancelled', async ({ page }) => {
+	await open(page, '/', { readyTimeout: 30_000 });
+	await shows(page, 'Home');
+	await page.getByText('slow').click();
+	await isBusy(page, true);
+	await systemBack(page);
+	await isBusy(page, false);
+	await shows(page, 'Home');
 });
 
 test('a page that never gets ready is shown after readyTimeout', async ({ page }) => {

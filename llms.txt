@@ -70,6 +70,8 @@ Telegram: `import { connectTelegram } from 'glidestack/telegram'`, call `connect
 
 CSS variables: `--gs-duration`, `--gs-easing`, `--gs-background`. Custom transitions style `.your-class[data-gs-phase='enter']` and `[data-gs-phase='leave']` with `animation-name`. Use `gs-stay` for the page that stays still. In the class for going back, give the leaving page `z-index: 1`, or the returning page covers it.
 
+Tests: `<html>` has `data-gs-busy="true"` while a page is loading or moving, `"false"` otherwise. Wait for something on the new page, then for `"false"`: after a system Back the value changes a moment later. Do not watch `data-gs-phase` for this.
+
 ## Good to know
 
 - Every navigation mounts a new page, except `replace` that only changes the query or hash. Going back mounts the previous page again and restores only its scroll, unless its route has `keepAlive`. Scroll is not restored for blocks that scroll inside a page (use `keepAlive`), for a page still too short because its data is missing (use `usePageReady` or `keepAlive`), and after a reload.

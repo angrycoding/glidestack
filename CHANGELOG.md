@@ -2,6 +2,16 @@
 
 Every version lists what changed and what to do in your code. Newest first.
 
+## 0.5.0
+
+**Added**
+
+- `<html>` has `data-gs-busy="true"` while a page is loading or moving, and `"false"` otherwise. Made for tests: one value to wait for.
+
+**What to do**
+
+- If your tests wait for `data-gs-phase` values, wait for `data-gs-busy="false"` on `<html>` instead.
+
 ## 0.4.0
 
 **Added**

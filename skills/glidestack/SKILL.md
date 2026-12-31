@@ -131,14 +131,16 @@ connectTelegram(); // does nothing outside Telegram
 
 ## Testing with Playwright
 
-Two pages are in the DOM during a transition, so wait for it to end before you look for elements:
+Two pages are in the DOM during a transition. `<html>` has `data-gs-busy="true"` until it ends (since 0.5.0), then `"false"`:
 
 ```ts
 await page.getByText('Open user 42').click();
-await expect(page.locator('[data-gs-phase=enter], [data-gs-phase=pending]')).toHaveCount(0);
-await expect(page.getByRole('heading')).toHaveText('User 42');
+await expect(page.getByRole('heading', { name: 'User 42' })).toBeVisible();
+await expect(page.locator('html')).toHaveAttribute('data-gs-busy', 'false');
 await page.evaluate(() => history.back()); // the system Back button
 ```
+
+Wait for the new page first, then for `"false"`: a system Back reaches the router a moment later, and until then the value is still `"false"`.
 
 Hidden pages of `keepAlive` routes stay in the DOM. `getByRole` skips them; CSS selectors such as `h1` do not.
 

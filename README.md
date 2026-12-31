@@ -235,6 +235,18 @@ Animations are off for people who prefer reduced motion.
 
 These functions are imported from `glidestack` and also work outside React: `navigate`, `back`, `canGoBack`, `subscribe`, and `scrollToTop`, which scrolls the open page to its top. `window.scrollTo` does nothing here, because each page scrolls in its own box.
 
+### Testing
+
+While a page is loading or moving, `<html>` has `data-gs-busy="true"`, and `"false"` once everything is still. In Playwright:
+
+```ts
+await page.getByText('Open user 42').click();
+await expect(page.getByRole('heading', { name: 'User 42' })).toBeVisible();
+await expect(page.locator('html')).toHaveAttribute('data-gs-busy', 'false');
+```
+
+Wait for the new page first. The system Back button takes a moment to reach the router, and until then the value is still `"false"`.
+
 ## Common questions
 
 **How do I handle the Android Back button in a React PWA?** The router does it for you: Back goes to the previous page, and on the first page it leaves the app. To step in, for a sheet or unsaved changes, use [`useBackHandler`](#hold-the-back-button).
